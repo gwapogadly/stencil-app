@@ -129,7 +129,7 @@ document.getElementById('hiddenFile').onchange = (e) => {
   if (!file) return;
   const img = new Image();
   img.onload = () => {
-    // REDUCED SIZE: Shrunk to 256px to ensure proxy accepts the file
+    // Shrunk to 256px to guarantee the proxy doesn't reject the file size
     const maxDim = 256; 
     const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
     canvas.width = Math.round(img.width * scale);
@@ -164,9 +164,10 @@ btnAI.onclick = async () => {
     }
     const imageBytes = Array.from(bytes);
 
-    // SWAPPED PROXY: Using AllOrigins instead of corsproxy.io
     const targetUrl = `https://api.cloudflare.com/client/v4/accounts/${appState.accountId}/ai/run/@cf/runwayml/stable-diffusion-v1-5-img2img`;
-    const url = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
+    
+    // Using a highly reliable open-source proxy (corsproxy.io)
+    const url = `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`;
     
     const payload = {
       prompt: "professional black and white tattoo stencil, dotted shading, clean lines, white background, high contrast, crisp",
@@ -188,12 +189,16 @@ btnAI.onclick = async () => {
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`API Error: ${response.status} - ${errorText}`);
+      throw new Error(`API Error ${response.status}: ${errorText}`);
     }
 
-    const blob = await response.blob();
-    const resultUrl = URL.createObjectURL(blob);
+    // Cloudflare returns JSON with a base64 image
+    const data = await response.json();
     
+    if (!data.success) {
+      throw new Error(JSON.stringify(data.errors));
+    }
+
     const resultImg = new Image();
     resultImg.onload = () => {
       canvas.width = resultImg.width;
@@ -202,7 +207,13 @@ btnAI.onclick = async () => {
       loadingOverlay.style.display = 'none';
       btnAI.disabled = false;
     };
-    resultImg.src = resultUrl;
+    
+    // Handle the base64 response
+    let b64 = data.result.image;
+    if (!b64.startsWith('data:')) {
+      b64 = "data:image/png;base64," + b64;
+    }
+    resultImg.src = b64;
 
   } catch (error) {
     console.error(error);
