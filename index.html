@@ -13,38 +13,39 @@
   
   #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   
+  /* Top Navigation */
   #header { display: flex; justify-content: space-between; align-items: center; 
-    padding: 10px 15px; background: #1a1a1a; border-bottom: 1px solid #333; flex-shrink: 0; }
+    padding: 10px 15px; background: #1a1a1a; border-bottom: 1px solid #333; flex-shrink: 0; z-index: 20;}
   #header h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 1px; }
+  #header button { background: #333; border: 1px solid #555; color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; }
   
-  #toolbar { display: flex; gap: 8px; padding: 10px 15px; background: #1a1a1a; 
-    border-bottom: 1px solid #333; justify-content: center; flex-shrink: 0; }
-  #toolbar button { flex: 1; background: #2a2a2a; color: #eee; border: 1px solid #444; 
-    border-radius: 8px; padding: 12px; font-size: 13px; font-weight: bold; cursor: pointer; }
-  #toolbar button:disabled { opacity: 0.5; cursor: not-allowed; }
-  #btnDownload { background: #47a !important; color: #fff !important; border: none !important; }
-
+  /* Image Viewing Area */
   #stage { flex: 1; display: flex; align-items: center; justify-content: center; 
     background: #000; position: relative; min-height: 0; padding: 10px; flex-direction: column; }
-    
-  #emptyState { text-align: center; color: #666; width: 100%; max-width: 400px; padding: 10px; }
-  
-  #aiMainBox { width: 100%; margin-bottom: 20px; }
-  .input-wrapper { position: relative; display: flex; align-items: center; width: 100%; margin-bottom: 10px; }
-  
-  .plus-btn { position: absolute; left: 10px; top: 10px; background: #333; color: #fff; border: 1px solid #555; 
-    border-radius: 8px; width: 35px; height: 35px; font-size: 22px; font-weight: bold; 
-    display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; }
-    
-  #aiPrompt { width: 100%; padding: 12px 12px 12px 55px; background: #222; border: 2px solid #4a7; 
-    color: #fff; border-radius: 8px; font-size: 14px; resize: vertical; min-height: 140px; font-family: inherit; }
-    
-  #btnAIGenerate { background: #4a7; color: #000; border: none; padding: 15px; border-radius: 8px; 
-    width: 100%; font-weight: bold; font-size: 16px; cursor: pointer; margin-top: 10px; }
-
   #canvas { display: none; max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid #333; }
+  #placeholder { color: #666; text-align: center; font-size: 14px; }
   #hiddenFile { display: none; }
 
+  /* Bottom Control Panel - ALWAYS VISIBLE */
+  #bottomPanel { background: #1a1a1a; border-top: 1px solid #333; padding: 15px; 
+    padding-bottom: calc(15px + env(safe-area-inset-bottom)); flex-shrink: 0; z-index: 20; }
+    
+  .input-wrapper { position: relative; display: flex; align-items: flex-start; width: 100%; margin-bottom: 10px; }
+  
+  .plus-btn { background: #333; color: #fff; border: 1px solid #555; 
+    border-radius: 8px; width: 40px; height: 40px; font-size: 24px; font-weight: bold; 
+    display: flex; align-items: center; justify-content: center; cursor: pointer; margin-right: 10px; flex-shrink: 0; }
+    
+  #aiPrompt { flex: 1; padding: 10px; background: #222; border: 2px solid #4a7; 
+    color: #fff; border-radius: 8px; font-size: 13px; resize: none; height: 80px; font-family: inherit; }
+    
+  #btnAIGenerate { background: #4a7; color: #000; border: none; padding: 15px; border-radius: 8px; 
+    width: 100%; font-weight: bold; font-size: 16px; cursor: pointer; }
+    
+  #btnSave { background: #47a; color: #fff; border: none; padding: 15px; border-radius: 8px; 
+    width: 100%; font-weight: bold; font-size: 16px; cursor: pointer; display: none; }
+
+  /* Loading Overlay */
   #loadingOverlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; 
     background: rgba(18,18,18,0.95); z-index: 50; flex-direction: column; 
     align-items: center; justify-content: center; text-align: center; padding: 20px; }
@@ -58,11 +59,7 @@
 <div id="app">
   <div id="header">
     <h1>STENCIL STUDIO</h1>
-  </div>
-
-  <div id="toolbar">
-    <button id="btnReset" style="flex:0.5;">Clear</button>
-    <button id="btnDownload" disabled>💾 Save Image</button>
+    <button id="btnCancel" style="display:none;">✖ Close Image</button>
   </div>
 
   <div id="stage">
@@ -72,23 +69,26 @@
       <div id="subText" style="font-size: 12px; color:#888; margin-top:5px;">Please wait</div>
     </div>
 
-    <div id="emptyState">
-      <div style="font-size: 40px; margin-bottom: 10px;">✨</div>
-      <div style="font-size: 14px; margin-bottom: 20px; color:#aaa;">Upload a reference image, and the AI will trace it into a clean stencil.</div>
-      
-      <div id="aiMainBox">
-        <div class="input-wrapper">
-          <button class="plus-btn" id="btnPlus" title="Upload Reference Image">+</button>
-          <!-- YOUR EXACT PROMPT IS PRE-FILLED HERE -->
-          <textarea id="aiPrompt">Convert this reference image into a clean, high-contrast tattoo stencil using precise technical line-art tracing. Use pure black, crisp outlines on a solid pure white background. Keep fine, consistent linework with subtle line-weight variation to show form, edges, and key contours. Convert shadows and dark areas into clean contour lines rather than solid black fills, gradients, shading, grayscale, stippling, or halftones. No skin textures, background clutter, or mockups—flat on white paper and ready to print as a stencil.</textarea>
-        </div>
-        <button id="btnAIGenerate">Generate Clean Stencil</button>
-      </div>
+    <div id="placeholder">
+      <div style="font-size: 40px; margin-bottom: 10px;">🎨</div>
+      <div>Tap <b>+</b> below to upload a reference image.<br><br>Then hit Generate to trace it.</div>
     </div>
     
-    <input type="file" id="hiddenFile" accept="image/*">
     <canvas id="canvas"></canvas>
   </div>
+
+  <!-- ALWAYS VISIBLE BOTTOM PANEL -->
+  <div id="bottomPanel">
+    <div class="input-wrapper">
+      <button class="plus-btn" id="btnPlus" title="Upload Reference Image">+</button>
+      <textarea id="aiPrompt">Convert this reference image into a clean, high-contrast tattoo stencil using precise technical line-art tracing. Use pure black, crisp outlines on a solid pure white background. Keep fine, consistent linework with subtle line-weight variation to show form, edges, and key contours. Convert shadows and dark areas into clean contour lines rather than solid black fills, gradients, shading, grayscale, stippling, or halftones. No skin textures, background clutter, or mockups—flat on white paper and ready to print as a stencil.</textarea>
+    </div>
+    
+    <button id="btnAIGenerate">✨ Generate Clean Stencil</button>
+    <button id="btnSave">💾 Save Image to Phone</button>
+  </div>
+  
+  <input type="file" id="hiddenFile" accept="image/*">
 </div>
 
 <script>
@@ -97,14 +97,25 @@ const ctx = canvas.getContext('2d');
 const loadingOverlay = document.getElementById('loadingOverlay');
 const loadingText = document.getElementById('loadingText');
 const subText = document.getElementById('subText');
+const placeholder = document.getElementById('placeholder');
+const btnSave = document.getElementById('btnSave');
+const btnCancel = document.getElementById('btnCancel');
+const btnAIGenerate = document.getElementById('btnAIGenerate');
+
 let uploadedImageBlob = null;
 
-document.getElementById('btnReset').onclick = () => {
-  document.getElementById('emptyState').style.display = 'block';
-  canvas.style.display = 'none';
-  document.getElementById('btnDownload').disabled = true;
+// --- UI State Management ---
+function resetApp() {
   uploadedImageBlob = null;
-};
+  canvas.style.display = 'none';
+  placeholder.style.display = 'block';
+  btnSave.style.display = 'none';
+  btnAIGenerate.style.display = 'block';
+  btnCancel.style.display = 'none';
+  document.getElementById('hiddenFile').value = '';
+}
+
+btnCancel.onclick = resetApp;
 
 // --- The "+" Button (Upload Image) ---
 document.getElementById('btnPlus').onclick = () => document.getElementById('hiddenFile').click();
@@ -115,11 +126,11 @@ document.getElementById('hiddenFile').onchange = (e) => {
   
   uploadedImageBlob = file;
   
-  // Preview the uploaded image
   const img = new Image();
   img.onload = () => {
-    document.getElementById('emptyState').style.display = 'none';
+    placeholder.style.display = 'none';
     canvas.style.display = 'block';
+    btnCancel.style.display = 'block'; // Show close button so user isn't stuck
     
     const maxDim = 800;
     const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
@@ -127,20 +138,18 @@ document.getElementById('hiddenFile').onchange = (e) => {
     canvas.height = Math.round(img.height * scale);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     
-    // Show a quick visual cue that an image is loaded
-    ctx.fillStyle = "rgba(74, 170, 119, 0.4)";
+    // Visual confirmation
+    ctx.fillStyle = "rgba(74, 170, 119, 0.8)";
     ctx.fillRect(0, 0, canvas.width, 30);
     ctx.fillStyle = "#fff";
     ctx.font = "16px sans-serif";
-    ctx.fillText("✓ Reference Image Loaded", 10, 20);
+    ctx.fillText("✓ Image Loaded - Hit Generate Below", 10, 20);
   };
   img.src = URL.createObjectURL(file);
 };
 
 // --- Generate AI Stencil ---
-document.getElementById('btnAIGenerate').onclick = async () => {
-  const prompt = document.getElementById('aiPrompt').value.trim();
-  
+btnAIGenerate.onclick = async () => {
   if (!uploadedImageBlob) {
     alert("Please tap the '+' button to upload a reference image first!");
     return;
@@ -151,7 +160,7 @@ document.getElementById('btnAIGenerate').onclick = async () => {
   subText.innerText = "Step 1 of 2";
 
   try {
-    // Step 1: Send image to Vision AI to get a description
+    // Step 1: Vision AI describes the image
     const tempCanvas = document.createElement('canvas');
     const maxDim = 512; 
     const scale = Math.min(1, maxDim / Math.max(canvas.width, canvas.height));
@@ -168,7 +177,7 @@ document.getElementById('btnAIGenerate').onclick = async () => {
         model: 'openai',
         messages: [
           { role: 'user', content: [
-              { type: 'text', text: 'Describe the main subject of this image in 5 to 10 words. Just the core subject, e.g., "A skull with a crown of thorns".' },
+              { type: 'text', text: 'Describe the main subject of this image in 5 to 10 words. Just the core subject, e.g., "A clown girl holding a gun".' },
               { type: 'image_url', image_url: { url: base64Image } }
           ]}
         ]
@@ -176,17 +185,19 @@ document.getElementById('btnAIGenerate').onclick = async () => {
     });
 
     const visionData = await visionResponse.json();
-    let description = "A tattoo design"; // fallback
+    let description = "A tattoo design"; 
     if (visionData.choices && visionData.choices[0]) {
        description = visionData.choices[0].message.content.trim();
     }
 
-    // Step 2: Combine description with their exact prompt and generate
-    loadingText.innerText = "Tracing clean stencil...";
+    // Step 2: Combine description with exact prompt and generate
+    loadingText.innerText = "Drawing clean stencil...";
     subText.innerText = "Step 2 of 2";
     
-    // Combine the subject with the user's exact prompt
-    const finalPrompt = `Subject: ${description}. Instructions: ${prompt}`;
+    const userPrompt = document.getElementById('aiPrompt').value.trim();
+    const finalPrompt = `Subject: ${description}. Instructions: ${userPrompt}`;
+    
+    // Generate new stencil
     const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(finalPrompt)}?width=800&height=1000&nologo=true&seed=${Date.now()}`;
 
     const resultImg = new Image();
@@ -195,11 +206,15 @@ document.getElementById('btnAIGenerate').onclick = async () => {
       canvas.width = resultImg.width;
       canvas.height = resultImg.height;
       ctx.drawImage(resultImg, 0, 0);
+      
       loadingOverlay.style.display = 'none';
-      document.getElementById('btnDownload').disabled = false;
+      
+      // Swap buttons so they can save the result
+      btnAIGenerate.style.display = 'none';
+      btnSave.style.display = 'block';
     };
     resultImg.onerror = () => {
-      alert("The AI took too long to respond or is busy. Please try again.");
+      alert("The AI took too long to respond. Please try again.");
       loadingOverlay.style.display = 'none';
     };
     resultImg.src = url;
@@ -211,7 +226,7 @@ document.getElementById('btnAIGenerate').onclick = async () => {
   }
 };
 
-document.getElementById('btnDownload').onclick = () => {
+btnSave.onclick = () => {
   const link = document.createElement('a');
   link.download = `stencil-${Date.now()}.png`;
   link.href = canvas.toDataURL('image/png');
