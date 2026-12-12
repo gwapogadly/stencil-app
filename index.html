@@ -10,32 +10,31 @@
   html, body { margin: 0; padding: 0; background: #121212; color: #eee;
     font-family: system-ui, -apple-system, sans-serif; height: 100%; overflow: hidden; }
   
-  /* FIXED LAYOUT: Using dvh so it fits perfectly on Android */
-  #app { display: flex; flex-direction: column; height: 100dvh; }
+  #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   
+  /* Header */
   #header { display: flex; justify-content: space-between; align-items: center; 
-    padding: 15px; background: #1a1a1a; border-bottom: 1px solid #333; flex-shrink: 0; }
-  #header h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: 1px; }
-  #btnSettings { background: none; border: none; color: #eee; font-size: 22px; cursor: pointer; }
+    padding: 10px 15px; background: #1a1a1a; border-bottom: 1px solid #333; flex-shrink: 0; }
+  #header h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 1px; }
+  #btnSettings { background: none; border: none; color: #eee; font-size: 20px; cursor: pointer; }
   
-  /* FIXED LAYOUT: min-height: 0 allows the image to scroll inside this box without pushing the buttons off */
+  /* Top Toolbar (Moved to top so it can't be hidden by phone buttons) */
+  #toolbar { display: flex; gap: 10px; padding: 10px 15px; background: #1a1a1a; 
+    border-bottom: 1px solid #333; justify-content: center; flex-shrink: 0; }
+  #toolbar button { flex: 1; background: #2a2a2a; color: #eee; border: 1px solid #444; 
+    border-radius: 8px; padding: 12px; font-size: 14px; font-weight: bold; cursor: pointer; }
+  #toolbar button:disabled { opacity: 0.5; cursor: not-allowed; }
+  #btnAI { background: #4a7 !important; color: #000 !important; border: none !important; }
+
+  /* Image Area */
   #stage { flex: 1; display: flex; align-items: center; justify-content: center; 
-    background: #121212; position: relative; overflow: auto; min-height: 0; }
-    
+    background: #121212; position: relative; overflow: auto; min-height: 0; padding: 10px; }
   #emptyState { text-align: center; color: #666; }
   #emptyState button { margin-top: 20px; background: #4a7; color: #000; border: none; 
     padding: 12px 24px; border-radius: 8px; font-weight: bold; font-size: 16px; }
-  
   #canvas { display: none; max-width: 100%; max-height: 100%; object-fit: contain; }
   #hiddenFile { display: none; }
-  
-  /* FIXED LAYOUT: flex-shrink: 0 keeps the buttons locked at the bottom */
-  #toolbar { display: flex; gap: 10px; padding: 15px; background: #1a1a1a; 
-    border-top: 1px solid #333; justify-content: center; flex-shrink: 0; z-index: 10; }
-  #toolbar button { flex: 1; background: #2a2a2a; color: #eee; border: 1px solid #444; 
-    border-radius: 8px; padding: 12px; font-size: 14px; font-weight: 500; cursor: pointer; }
-  #toolbar button:disabled { opacity: 0.5; cursor: not-allowed; }
-  
+
   /* Loading Overlay */
   #loadingOverlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; 
     background: rgba(18,18,18,0.9); z-index: 50; flex-direction: column; 
@@ -65,6 +64,11 @@
     <button id="btnSettings">⚙️</button>
   </div>
 
+  <div id="toolbar">
+    <button id="btnAI" disabled>✨ Generate AI Stencil</button>
+    <button id="btnEdit" disabled>🎨 Edit (Soon)</button>
+  </div>
+
   <div id="stage">
     <div id="loadingOverlay">
       <div class="spinner"></div>
@@ -74,16 +78,11 @@
 
     <div id="emptyState">
       <div style="font-size: 40px; margin-bottom: 10px;">📷</div>
-      <div>Load a photo to generate a stencil</div>
+      <div>Load a photo to start</div>
       <button id="btnUpload">Select Photo</button>
       <input type="file" id="hiddenFile" accept="image/*">
     </div>
     <canvas id="canvas"></canvas>
-  </div>
-
-  <div id="toolbar">
-    <button id="btnAI" disabled>✨ Generate AI Stencil</button>
-    <button id="btnEdit" disabled>🎨 Edit Tools (Soon)</button>
   </div>
 </div>
 
@@ -114,6 +113,7 @@ const btnAI = document.getElementById('btnAI');
 const settingsModal = document.getElementById('settingsModal');
 const loadingOverlay = document.getElementById('loadingOverlay');
 
+// --- Settings ---
 document.getElementById('btnSettings').onclick = () => {
   document.getElementById('cfAccountId').value = appState.accountId;
   document.getElementById('cfApiToken').value = appState.apiToken;
@@ -129,6 +129,7 @@ document.getElementById('btnSaveSettings').onclick = () => {
   settingsModal.style.display = 'none';
 };
 
+// --- Upload ---
 document.getElementById('btnUpload').onclick = () => document.getElementById('hiddenFile').click();
 document.getElementById('hiddenFile').onchange = (e) => {
   const file = e.target.files[0];
@@ -150,6 +151,7 @@ document.getElementById('hiddenFile').onchange = (e) => {
   img.src = URL.createObjectURL(file);
 };
 
+// --- AI ---
 btnAI.onclick = async () => {
   if (!appState.accountId || !appState.apiToken) {
     alert('Please go to Settings (⚙️) and enter your Cloudflare API keys first.');
