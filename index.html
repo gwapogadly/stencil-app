@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#121212">
-<title>Stencil Master</title>
+<title>Stencil Master Pro</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; background: #121212; color: #eee; font-family: system-ui, -apple-system, sans-serif; height: 100vh; height: 100dvh; overflow: hidden; }
@@ -23,7 +23,7 @@
   #placeholder { color: #666; text-align: center; font-size: 14px; padding: 20px; }
   #hiddenFile { display: none; }
 
-  /* Loading Overlay */
+  /* Loading */
   #loadingOverlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(18,18,18,0.85); z-index: 50; flex-direction: column; align-items: center; justify-content: center; }
   .spinner { border: 4px solid #333; border-top: 4px solid #4a7; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 15px; }
   @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
@@ -42,10 +42,7 @@
   .tool-row { display: flex; gap: 8px; }
   .tool-btn { flex: 1; background: #333; color: #fff; border: 1px solid #555; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 13px; cursor: pointer; text-align: center; }
   .tool-btn.active { background: #f0a500; color: #000; border-color: #f0a500; }
-  .tool-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  
   #btnPrint { background: #4a7; color: #000; border: none; }
-  #btnUpload { background: #333; color: #fff; }
 
   /* Print Settings */
   @media print {
@@ -59,7 +56,7 @@
 
 <div id="app">
   <div id="header">
-    <h1>STENCIL MASTER</h1>
+    <h1>STENCIL MASTER PRO</h1>
     <div class="header-btns">
       <button id="btnUndo" disabled>↩ Undo</button>
       <button id="btnCancel">✖ Clear</button>
@@ -69,7 +66,7 @@
   <div id="stage">
     <div id="loadingOverlay">
       <div class="spinner"></div>
-      <div style="font-size: 14px; font-weight: bold; color: #4a7;">Processing Stencil...</div>
+      <div style="font-size: 14px; font-weight: bold; color: #4a7;">Applying XDoG Pipeline...</div>
     </div>
     <div id="placeholder">
       <div style="font-size: 40px; margin-bottom: 10px;">🎨</div>
@@ -93,7 +90,7 @@
     
     <div class="control-row">
       <label>Contrast</label>
-      <input type="range" id="contrast" min="10" max="220" value="110">
+      <input type="range" id="contrast" min="10" max="240" value="128">
     </div>
     
     <div class="tool-row">
@@ -124,7 +121,7 @@ let currentStyle = 'classic';
 let isErasing = false;
 let isDrawing = false;
 let lastX = 0, lastY = 0;
-let history = []; // Undo stack
+let history = [];
 
 // --- Load & Setup ---
 btnUpload.onclick = () => document.getElementById('hiddenFile').click();
@@ -140,8 +137,7 @@ document.getElementById('hiddenFile').onchange = (e) => {
     btnUpload.style.display = 'none';
     btnPrint.style.display = 'block';
     
-    // Resize for mobile performance
-    const maxDim = 1000;
+    const maxDim = 800; // Kept at 800 for mobile performance during heavy math
     const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
@@ -149,10 +145,9 @@ document.getElementById('hiddenFile').onchange = (e) => {
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     
-    history = []; // Reset history
+    history = [];
     btnUndo.disabled = true;
-    
-    applyStencil();
+    applyStencilPipeline();
   };
   img.src = URL.createObjectURL(file);
 };
@@ -170,27 +165,27 @@ btnCancel.onclick = () => {
   btnUndo.disabled = true;
 };
 
-// --- Style Selection ---
 document.querySelectorAll('.style-btn').forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentStyle = btn.dataset.style;
-    applyStencil();
+    applyStencilPipeline();
   };
 });
 
-// Debounce sliders so it doesn't crash the phone while sliding
 let debounceTimer;
 const handleSlider = () => {
   clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(applyStencil, 100);
+  debounceTimer = setTimeout(applyStencilPipeline, 100);
 };
 lineWeightSlider.oninput = handleSlider;
 contrastSlider.oninput = handleSlider;
 
-// --- Processing Engine ---
-function applyStencil() {
+// =====================================================================
+// --- ADVANCED STENCIL PIPELINE (Bilateral + XDoG + Morphology) ---
+// =====================================================================
+function applyStencilPipeline() {
   if (!originalImageData) return;
   loadingOverlay.style.display = 'flex';
 
@@ -201,45 +196,82 @@ function applyStencil() {
     const contrast = parseInt(contrastSlider.value);
     const srcData = originalImageData.data;
     
-    // 1. Grayscale
+    // 1. Grayscale Extraction
     const gray = new Float32Array(w * h);
     for (let i = 0; i < srcData.length; i += 4) {
       gray[i/4] = (srcData[i] * 0.299 + srcData[i+1] * 0.587 + srcData[i+2] * 0.114);
     }
 
-    // 2. Blur (removes noise to create solid lines)
-    const blurRadius = 2; 
-    const blurred = boxBlur(gray, w, h, blurRadius);
-
-    // 3. Edge Detection (Sobel)
-    const edges = new Uint8Array(w * h);
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
+    // 2. Bilateral Filter (Removes texture/noise, preserves edges)
+    // Using a fast approximation: 3x3 kernel
+    const bilateral = new Float32Array(w * h);
+    const sigmaS = 3.0; // Spatial sigma
+    const sigmaR = 30.0; // Range sigma (controls how much texture is removed)
+    
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
         const i = y * w + x;
-        const gx = 
-          -1 * blurred[i - w - 1] + 1 * blurred[i - w + 1] +
-          -2 * blurred[i - 1]     + 2 * blurred[i + 1] +
-          -1 * blurred[i + w - 1] + 1 * blurred[i + w + 1];
-        const gy = 
-          -1 * blurred[i - w - 1] - 2 * blurred[i - w] - 1 * blurred[i - w + 1] +
-           1 * blurred[i + w - 1] + 2 * blurred[i + w] + 1 * blurred[i + w + 1];
+        let sum = 0, wsum = 0;
+        const centerVal = gray[i];
         
-        if (Math.sqrt(gx * gx + gy * gy) > 60) { 
-          edges[i] = 1; // Mark as edge
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = Math.min(w - 1, Math.max(0, x + dx));
+            const ny = Math.min(h - 1, Math.max(0, y + dy));
+            const nIdx = ny * w + nx;
+            const val = gray[nIdx];
+            
+            // Spatial weight
+            const spatialDist = Math.sqrt(dx*dx + dy*dy);
+            const ws = Math.exp(-(spatialDist*spatialDist) / (2 * sigmaS * sigmaS));
+            // Range weight
+            const rangeDist = Math.abs(val - centerVal);
+            const wr = Math.exp(-(rangeDist*rangeDist) / (2 * sigmaR * sigmaR));
+            
+            const weightTotal = ws * wr;
+            sum += val * weightTotal;
+            wsum += weightTotal;
+          }
         }
+        bilateral[i] = sum / wsum;
       }
     }
 
-    // 4. Thicken Edges (Dilation)
+    // 3. XDoG (Extended Difference of Gaussians)
+    // This extracts hand-drawn style lines, avoiding hollow double-lines
+    const sigma = 1.0;
+    const k = 1.6;
+    const p = 0.98;
+    const eps = 0.05;
+    const phi = 200;
+    
+    const g1 = gaussianBlur(bilateral, w, h, sigma);
+    const g2 = gaussianBlur(bilateral, w, h, sigma * k);
+    
+    const edges = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      const d = g1[i] - p * g2[i];
+      let val = 0;
+      if (d >= eps) {
+        val = 1.0;
+      } else {
+        val = 1.0 + Math.tanh(phi * (d - eps));
+      }
+      // Binarize based on the XDoG output
+      edges[i] = val > 0.5 ? 0 : 1; // 0 = line (black), 1 = background (white)
+    }
+
+    // 4. Morphological Dilation (Line Weight)
     let thickEdges = new Uint8Array(edges);
     for (let iter = 1; iter < weight; iter++) {
       const temp = new Uint8Array(thickEdges);
       for (let y = 1; y < h - 1; y++) {
         for (let x = 1; x < w - 1; x++) {
           const i = y * w + x;
-          if (thickEdges[i] === 0) {
-            if (thickEdges[i-1] || thickEdges[i+1] || thickEdges[i-w] || thickEdges[i+w]) {
-              temp[i] = 1;
+          if (thickEdges[i] === 1) { // If background
+            // If any neighbor is a line, turn this into a line
+            if (thickEdges[i-1] === 0 || thickEdges[i+1] === 0 || thickEdges[i-w] === 0 || thickEdges[i+w] === 0) {
+              temp[i] = 0;
             }
           }
         }
@@ -247,7 +279,7 @@ function applyStencil() {
       thickEdges = temp;
     }
 
-    // 5. Shading Patterns
+    // 5. Shading & Rendering
     const bayer = [
       [ 0, 32,  8, 40,  2, 34, 10, 42],
       [48, 16, 56, 24, 50, 18, 58, 26],
@@ -266,23 +298,22 @@ function applyStencil() {
       for (let x = 0; x < w; x++) {
         const i = y * w + x;
         const o = i * 4;
-        let finalColor = 255; // White background
+        let finalColor = 255; // Default white
 
-        if (thickEdges[i] === 1) {
-          finalColor = 0; // Solid black outline
+        if (thickEdges[i] === 0) {
+          finalColor = 0; // Solid black line
         } else {
-          // Shadow Logic
-          const val = blurred[i];
-          if (val < contrast) {
+          // Shadow logic (using the smooth bilateral image)
+          const val = bilateral[i];
+          if (val < contrast) { // Darker than threshold
             if (currentStyle === 'classic') {
-              finalColor = 0; // Solid black fill
+              finalColor = 0;
             } else if (currentStyle === 'stipple') {
               const matrixVal = (bayer[y % 8][x % 8] / 64) * 255;
               if (val < matrixVal) finalColor = 0;
             } else if (currentStyle === 'crosshatch') {
               if ((x + y) % 6 === 0 || (x - y) % 6 === 0) finalColor = 0;
             } else if (currentStyle === 'broken') {
-              // Dashed pattern
               if ((x + y) % 8 < 3) finalColor = 0;
             }
           }
@@ -298,34 +329,43 @@ function applyStencil() {
   }, 50);
 }
 
-// Fast Box Blur
-function boxBlur(src, w, h, r) {
+// Separable Gaussian Blur for XDoG
+function gaussianBlur(src, w, h, sigma) {
+  const radius = Math.ceil(sigma * 2);
+  const kernel = [];
+  let sum = 0;
+  for (let i = -radius; i <= radius; i++) {
+    const val = Math.exp(-(i * i) / (2 * sigma * sigma));
+    kernel.push(val); sum += val;
+  }
+  for (let i = 0; i < kernel.length; i++) kernel[i] /= sum;
   const temp = new Float32Array(w * h);
   const out = new Float32Array(w * h);
+  
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      let sum = 0, count = 0;
-      for (let i = -r; i <= r; i++) {
-        const nx = Math.min(w - 1, Math.max(0, x + i));
-        sum += src[y * w + nx]; count++;
+      let val = 0;
+      for (let k = -radius; k <= radius; k++) {
+        const nx = Math.min(w - 1, Math.max(0, x + k));
+        val += src[y * w + nx] * kernel[k + radius];
       }
-      temp[y * w + x] = sum / count;
+      temp[y * w + x] = val;
     }
   }
-  for (let x = 0; x < w; x++) {
-    for (let y = 0; y < h; y++) {
-      let sum = 0, count = 0;
-      for (let i = -r; i <= r; i++) {
-        const ny = Math.min(h - 1, Math.max(0, y + i));
-        sum += temp[ny * w + x]; count++;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let val = 0;
+      for (let k = -radius; k <= radius; k++) {
+        const ny = Math.min(h - 1, Math.max(0, y + k));
+        val += temp[ny * w + x] * kernel[k + radius];
       }
-      out[y * w + x] = sum / count;
+      out[y * w + x] = val;
     }
   }
   return out;
 }
 
-// --- Manual Cleanup (Eraser) ---
+// --- Eraser Tool ---
 btnEraser.onclick = () => {
   isErasing = !isErasing;
   btnEraser.classList.toggle('active');
@@ -333,7 +373,7 @@ btnEraser.onclick = () => {
 };
 
 function saveHistory() {
-  if (history.length > 10) history.shift(); // Limit memory usage
+  if (history.length > 10) history.shift();
   history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
   btnUndo.disabled = false;
 }
@@ -346,31 +386,26 @@ btnUndo.onclick = () => {
   }
 };
 
-// Eraser drawing logic
 canvas.addEventListener('pointerdown', (e) => {
   if (!isErasing) return;
   saveHistory();
   isDrawing = true;
   const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  lastX = (e.clientX - rect.left) * scaleX;
-  lastY = (e.clientY - rect.top) * scaleY;
+  lastX = (e.clientX - rect.left) * (canvas.width / rect.width);
+  lastY = (e.clientY - rect.top) * (canvas.height / rect.height);
 });
 
 canvas.addEventListener('pointermove', (e) => {
   if (!isDrawing || !isErasing) return;
   const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  const currentX = (e.clientX - rect.left) * scaleX;
-  const currentY = (e.clientY - rect.top) * scaleY;
+  const currentX = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const currentY = (e.clientY - rect.top) * (canvas.height / rect.height);
   
   ctx.beginPath();
   ctx.moveTo(lastX, lastY);
   ctx.lineTo(currentX, currentY);
-  ctx.strokeStyle = '#ffffff'; // Erase to white
-  ctx.lineWidth = 20; // Eraser size
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 15;
   ctx.lineCap = 'round';
   ctx.stroke();
   
@@ -381,10 +416,7 @@ canvas.addEventListener('pointermove', (e) => {
 canvas.addEventListener('pointerup', () => { isDrawing = false; });
 canvas.addEventListener('pointercancel', () => { isDrawing = false; });
 
-// --- Print PDF ---
-btnPrint.onclick = () => {
-  window.print();
-};
+btnPrint.onclick = () => { window.print(); };
 </script>
 </body>
 </html>
