@@ -10,58 +10,79 @@
   html, body { margin: 0; padding: 0; background: #121212; color: #eee; font-family: system-ui, -apple-system, sans-serif; height: 100vh; height: 100dvh; overflow: hidden; }
   #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   
+  /* Header */
   #header { display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; background: #1a1a1a; border-bottom: 1px solid #333; flex-shrink: 0; z-index: 20; }
   #header h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 1px; }
   #btnCancel { background: #a44; border: 1px solid #c55; color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; display: none; }
   
+  /* Canvas Area */
   #stage { flex: 1; display: flex; align-items: center; justify-content: center; background: #000; position: relative; min-height: 0; padding: 10px; flex-direction: column; }
-  #canvas { display: none; max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid #333; }
+  #canvas { display: none; max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid #333; background: #fff; }
   #placeholder { color: #666; text-align: center; font-size: 14px; padding: 20px; }
   #hiddenFile { display: none; }
   
-  #bottomPanel { background: #1a1a1a; border-top: 1px solid #333; padding: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); flex-shrink: 0; z-index: 20; }
-  .input-wrapper { position: relative; display: flex; align-items: flex-start; width: 100%; margin-bottom: 10px; gap: 10px; }
-  .plus-btn { background: #333; color: #fff; border: 1px solid #555; border-radius: 8px; width: 45px; height: 45px; font-size: 24px; font-weight: bold; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
-  #aiPrompt { flex: 1; padding: 10px; background: #222; border: 2px solid #4a7; color: #fff; border-radius: 8px; font-size: 12px; resize: none; height: 90px; font-family: inherit; }
+  /* Bottom Panel */
+  #bottomPanel { background: #1a1a1a; border-top: 1px solid #333; padding: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); flex-shrink: 0; z-index: 20; display: flex; flex-direction: column; gap: 10px; }
   
-  #btnAIGenerate { background: #4a7; color: #000; border: none; padding: 14px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 15px; cursor: pointer; }
-  #btnSave { background: #47a; color: #fff; border: none; padding: 14px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 15px; cursor: pointer; display: none; }
+  .filter-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; width: 100%; }
+  .filter-btn { background: #222; border: 1px solid #444; color: #ccc; padding: 10px 4px; border-radius: 6px; font-size: 11px; font-weight: bold; }
+  .filter-btn.active { background: #4a7; color: #000; border-color: #4a7; }
   
-  #loadingOverlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(18,18,18,0.95); z-index: 50; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
-  .spinner { border: 4px solid #333; border-top: 4px solid #4a7; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 15px; }
-  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  .sliders { display: flex; flex-direction: column; gap: 8px; }
+  .control-row { display: flex; align-items: center; gap: 8px; }
+  .control-row label { font-size: 11px; color: #aaa; width: 75px; }
+  .control-row input[type=range] { flex: 1; height: 20px; }
+  
+  #btnUpload { background: #333; color: #fff; border: 1px solid #555; padding: 14px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 15px; }
+  #btnPrint { background: #f0a500; color: #000; border: none; padding: 14px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 15px; display: none; }
+  
+  /* Print CSS */
+  @media print {
+    body * { visibility: hidden; }
+    #stage, #canvas { visibility: visible; position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; border: none; object-fit: contain; }
+    @page { size: A4 portrait; margin: 10mm; }
+  }
 </style>
 </head>
 <body>
+
 <div id="app">
   <div id="header">
     <h1>STENCIL STUDIO</h1>
-    <button id="btnCancel">✖ Close Image</button>
+    <button id="btnCancel">✖ Close</button>
   </div>
   
   <div id="stage">
-    <div id="loadingOverlay">
-      <div class="spinner"></div>
-      <div id="loadingText" style="font-size: 14px; font-weight: bold; color: #4a7;">Processing...</div>
-      <div id="subText" style="font-size: 12px; color:#888; margin-top:5px;">This may take 10-20 seconds</div>
-    </div>
-    
     <div id="placeholder">
-      <div style="font-size: 40px; margin-bottom: 10px;">🎨</div>
-      <div>Tap <b>+</b> below to upload a reference image.<br><br>Then hit Generate to trace it.</div>
+      <div style="font-size: 40px; margin-bottom: 10px;">🖨️</div>
+      <div>Upload an image to apply filters and print.</div>
     </div>
-    
     <canvas id="canvas"></canvas>
   </div>
   
   <div id="bottomPanel">
-    <div class="input-wrapper">
-      <button class="plus-btn" id="btnPlus" title="Upload Reference Image">+</button>
-      <textarea id="aiPrompt">Convert this reference image into a clean, high-contrast tattoo stencil using precise technical line-art tracing. Use pure black, crisp outlines on a solid pure white background. Keep fine, consistent linework with subtle line-weight variation to show form, edges, and key contours. Convert shadows and dark areas into clean contour lines rather than solid black fills, gradients, shading, grayscale, stippling, or halftones. No skin textures, background clutter, or mockups—flat on white paper and ready to print as a stencil.</textarea>
+    <div class="filter-grid">
+      <button class="filter-btn active" data-filter="lineart">Line Art</button>
+      <button class="filter-btn" data-filter="dither">Dithering</button>
+      <button class="filter-btn" data-filter="halftone">Halftone</button>
+      <button class="filter-btn" data-filter="bw">B&W</button>
+      <button class="filter-btn" data-filter="contour">Contour</button>
+      <button class="filter-btn" data-filter="original">Original</button>
     </div>
     
-    <button id="btnAIGenerate">✨ Generate Clean Stencil</button>
-    <button id="btnSave">💾 Save Image to Phone</button>
+    <div class="sliders">
+      <div class="control-row">
+        <label>Threshold</label>
+        <input type="range" id="threshold" min="10" max="240" value="128">
+      </div>
+      <div class="control-row">
+        <label>Line Weight</label>
+        <input type="range" id="lineWeight" min="1" max="4" value="1">
+      </div>
+    </div>
+    
+    <button id="btnUpload">📷 Upload Image</button>
+    <button id="btnPrint">🖨️ Print / Save as PDF</button>
   </div>
   
   <input type="file" id="hiddenFile" accept="image/*">
@@ -70,118 +91,208 @@
 <script>
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
-const loadingOverlay = document.getElementById('loadingOverlay');
-const loadingText = document.getElementById('loadingText');
-const subText = document.getElementById('subText');
 const placeholder = document.getElementById('placeholder');
-const btnSave = document.getElementById('btnSave');
 const btnCancel = document.getElementById('btnCancel');
-const btnAIGenerate = document.getElementById('btnAIGenerate');
+const btnUpload = document.getElementById('btnUpload');
+const btnPrint = document.getElementById('btnPrint');
+const thresholdSlider = document.getElementById('threshold');
+const lineWeightSlider = document.getElementById('lineWeight');
 
-let uploadedImageBlob = null;
+let originalImage = null;
+let currentFilter = 'lineart';
 
-function resetApp() {
-  uploadedImageBlob = null;
-  canvas.style.display = 'none';
-  placeholder.style.display = 'block';
-  btnSave.style.display = 'none';
-  btnAIGenerate.style.display = 'block';
-  btnCancel.style.display = 'none';
-  document.getElementById('hiddenFile').value = '';
-}
-btnCancel.onclick = resetApp;
-
-document.getElementById('btnPlus').onclick = () => document.getElementById('hiddenFile').click();
+// --- Upload Logic ---
+btnUpload.onclick = () => document.getElementById('hiddenFile').click();
 
 document.getElementById('hiddenFile').onchange = (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  uploadedImageBlob = file;
   const img = new Image();
   img.onload = () => {
     placeholder.style.display = 'none';
     canvas.style.display = 'block';
-    btnCancel.style.display = 'block'; 
-    const maxDim = 800;
+    btnCancel.style.display = 'block';
+    btnUpload.style.display = 'none';
+    btnPrint.style.display = 'block';
+    
+    // Scale to fit mobile screen
+    const maxDim = 1000;
     const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
+    
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "rgba(74, 170, 119, 0.8)";
-    ctx.fillRect(0, 0, canvas.width, 30);
-    ctx.fillStyle = "#fff";
-    ctx.font = "16px sans-serif";
-    ctx.fillText("✓ Reference Loaded - Hit Generate", 10, 20);
+    originalImage = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    
+    applyFilter();
   };
   img.src = URL.createObjectURL(file);
 };
 
-btnAIGenerate.onclick = async () => {
-  if (!uploadedImageBlob) {
-    alert("Please tap the '+' button to upload a reference image first!");
+btnCancel.onclick = () => {
+  originalImage = null;
+  canvas.style.display = 'none';
+  placeholder.style.display = 'block';
+  btnCancel.style.display = 'none';
+  btnUpload.style.display = 'block';
+  btnPrint.style.display = 'none';
+};
+
+// --- Filter Selection ---
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    applyFilter();
+  };
+});
+
+thresholdSlider.oninput = applyFilter;
+lineWeightSlider.oninput = applyFilter;
+
+// --- The Filter Engine ---
+function applyFilter() {
+  if (!originalImage) return;
+
+  const w = canvas.width;
+  const h = canvas.height;
+  const thresh = parseInt(thresholdSlider.value);
+  const weight = parseInt(lineWeightSlider.value);
+  
+  // Create a fresh working canvas
+  const tempCanvas = document.createElement('canvas');
+  tempCanvas.width = w; tempCanvas.height = h;
+  const tempCtx = tempCanvas.getContext('2d');
+  tempCtx.putImageData(originalImage, 0, 0);
+  
+  if (currentFilter === 'original') {
+    ctx.putImageData(originalImage, 0, 0);
     return;
   }
 
-  loadingOverlay.style.display = 'flex';
-  loadingText.innerText = "Uploading image...";
-  subText.innerText = "Step 1 of 2";
-
-  try {
-    // 1. Upload the image to Catbox
-    const formData = new FormData();
-    formData.append("fileToUpload", uploadedImageBlob);
-    formData.append("reqtype", "fileupload");
-
-    const uploadRes = await fetch("https://catbox.moe/user/api.php", {
-      method: "POST",
-      body: formData
-    });
-    
-    const publicImageUrl = await uploadRes.text();
-    if (!publicImageUrl.startsWith('https://')) {
-       throw new Error("Image upload failed.");
-    }
-
-    loadingText.innerText = "Drawing with Kontext AI...";
-    subText.innerText = "Step 2 of 2";
-
-    // 2. Build the Pollinations URL using the smarter 'kontext' model
-    const userPrompt = document.getElementById('aiPrompt').value.trim();
-    
-    // We pass model=kontext so the AI actually looks at the image and reads the long prompt
-    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(userPrompt)}?model=kontext&image=${encodeURIComponent(publicImageUrl)}&nologo=true&seed=${Date.now()}`;
-
-    const resultImg = new Image();
-    resultImg.crossOrigin = "anonymous";
-    
-    resultImg.onload = () => {
-      canvas.width = resultImg.width;
-      canvas.height = resultImg.height;
-      ctx.drawImage(resultImg, 0, 0);
-      loadingOverlay.style.display = 'none';
-      btnAIGenerate.style.display = 'none';
-      btnSave.style.display = 'block';
-    };
-    
-    resultImg.onerror = () => {
-      alert("The AI is busy. Please hit Generate again.");
-      loadingOverlay.style.display = 'none';
-    };
-    
-    resultImg.src = url;
-
-  } catch (error) {
-    console.error(error);
-    alert("Error: " + error.message);
-    loadingOverlay.style.display = 'none';
+  const imgData = tempCtx.getImageData(0, 0, w, h);
+  const data = imgData.data;
+  
+  // 1. Grayscale array
+  const gray = new Uint8ClampedArray(w * h);
+  for (let i = 0; i < data.length; i += 4) {
+    gray[i/4] = (data[i] * 0.299 + data[i+1] * 0.587 + data[i+2] * 0.114);
   }
-};
 
-btnSave.onclick = () => {
-  const link = document.createElement('a');
-  link.download = `stencil-${Date.now()}.png`;
-  link.href = canvas.toDataURL('image/png');
-  link.click();
+  // Prepare output
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, w, h);
+
+  if (currentFilter === 'bw') {
+    const outImg = ctx.createImageData(w, h);
+    for (let i = 0; i < gray.length; i++) {
+      const v = gray[i] < thresh ? 0 : 255;
+      const o = i * 4;
+      outImg.data[o] = outImg.data[o+1] = outImg.data[o+2] = v;
+      outImg.data[o+3] = 255;
+    }
+    ctx.putImageData(outImg, 0, 0);
+  } 
+  else if (currentFilter === 'lineart' || currentFilter === 'contour') {
+    // Edge Detection for Line Art / Contour
+    const edges = new Uint8ClampedArray(w * h);
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x;
+        const gx = 
+          -1 * gray[i - w - 1] + 1 * gray[i - w + 1] +
+          -2 * gray[i - 1]     + 2 * gray[i + 1] +
+          -1 * gray[i + w - 1] + 1 * gray[i + w + 1];
+        const gy = 
+          -1 * gray[i - w - 1] - 2 * gray[i - w] - 1 * gray[i - w + 1] +
+           1 * gray[i + w - 1] + 2 * gray[i + w] + 1 * gray[i + w + 1];
+        
+        // Contour uses a higher threshold (only strongest edges)
+        const cutoff = currentFilter === 'contour' ? thresh * 1.5 : thresh;
+        if (Math.sqrt(gx * gx + gy * gy) > cutoff) { 
+          edges[i] = 255;
+        }
+      }
+    }
+    
+    const outImg = ctx.createImageData(w, h);
+    for (let i = 0; i < edges.length; i++) {
+      const v = edges[i] === 255 ? 0 : 255;
+      const o = i * 4;
+      outImg.data[o] = outImg.data[o+1] = outImg.data[o+2] = v;
+      outImg.data[o+3] = 255;
+    }
+    ctx.putImageData(outImg, 0, 0);
+    
+    // Thicken
+    if (weight > 1) {
+      const tmp = document.createElement('canvas');
+      tmp.width = w; tmp.height = h;
+      tmp.getContext('2d').drawImage(canvas, 0, 0);
+      for (let i = 1; i < weight; i++) {
+        ctx.drawImage(tmp, i, 0);
+        ctx.drawImage(tmp, -i, 0);
+        ctx.drawImage(tmp, 0, i);
+        ctx.drawImage(tmp, 0, -i);
+      }
+    }
+  }
+  else if (currentFilter === 'dither') {
+    // Floyd-Steinberg Dithering
+    const outImg = ctx.createImageData(w, h);
+    const out = outImg.data;
+    const tempGray = new Float32Array(gray); // copy for error diffusion
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        const oldPixel = tempGray[i];
+        const newPixel = oldPixel < thresh ? 0 : 255;
+        const error = oldPixel - newPixel;
+        
+        tempGray[i] = newPixel;
+        
+        // Distribute error
+        if (x + 1 < w) tempGray[i + 1] += error * 7 / 16;
+        if (y + 1 < h) {
+          if (x > 0) tempGray[i + w - 1] += error * 3 / 16;
+          tempGray[i + w] += error * 5 / 16;
+          if (x + 1 < w) tempGray[i + w + 1] += error * 1 / 16;
+        }
+        
+        const o = i * 4;
+        out[o] = out[o+1] = out[o+2] = newPixel;
+        out[o+3] = 255;
+      }
+    }
+    ctx.putImageData(outImg, 0, 0);
+  }
+  else if (currentFilter === 'halftone') {
+    // Dot pattern halftone
+    ctx.fillStyle = '#000';
+    const spacing = 4; 
+    for (let y = 0; y < h; y += spacing) {
+      for (let x = 0; x < w; x += spacing) {
+        // Sample the center of the grid block
+        const i = Math.min(y + Math.floor(spacing/2), h-1) * w + Math.min(x + Math.floor(spacing/2), w-1);
+        const brightness = gray[i];
+        
+        // If it's dark, draw a circle
+        if (brightness < thresh) {
+          const radius = ((thresh - brightness) / thresh) * (spacing / 2);
+          ctx.beginPath();
+          ctx.arc(x + spacing/2, y + spacing/2, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+}
+
+// --- Print / Save ---
+btnPrint.onclick = () => {
+  window.print();
 };
 </script>
 </body>
