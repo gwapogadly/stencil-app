@@ -9,23 +9,29 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; background: #121212; color: #eee; font-family: system-ui, -apple-system, sans-serif; height: 100vh; height: 100dvh; overflow: hidden; }
   #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  
   #header { display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; background: #1a1a1a; border-bottom: 1px solid #333; flex-shrink: 0; z-index: 20; }
   #header h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 1px; }
-  #header button { background: #333; border: 1px solid #555; color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; display: none; }
-  #btnSettings { background: none; border: none; color: #eee; font-size: 20px; cursor: pointer; padding: 0 5px; display: block; }
+  #btnCancel { background: #a44; border: 1px solid #c55; color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; display: none; }
+  
   #stage { flex: 1; display: flex; align-items: center; justify-content: center; background: #000; position: relative; min-height: 0; padding: 10px; flex-direction: column; }
   #canvas { display: none; max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid #333; }
   #placeholder { color: #666; text-align: center; font-size: 14px; padding: 20px; }
   #hiddenFile { display: none; }
+  
   #bottomPanel { background: #1a1a1a; border-top: 1px solid #333; padding: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); flex-shrink: 0; z-index: 20; }
   .input-wrapper { position: relative; display: flex; align-items: flex-start; width: 100%; margin-bottom: 10px; gap: 10px; }
   .plus-btn { background: #333; color: #fff; border: 1px solid #555; border-radius: 8px; width: 45px; height: 45px; font-size: 24px; font-weight: bold; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
   #aiPrompt { flex: 1; padding: 10px; background: #222; border: 2px solid #4a7; color: #fff; border-radius: 8px; font-size: 12px; resize: none; height: 90px; font-family: inherit; }
+  
   #btnAIGenerate { background: #4a7; color: #000; border: none; padding: 14px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 15px; cursor: pointer; }
   #btnSave { background: #47a; color: #fff; border: none; padding: 14px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 15px; cursor: pointer; display: none; }
+  #btnSettings { background: #444; color: #fff; border: 1px solid #666; padding: 10px; border-radius: 8px; width: 100%; margin-top: 10px; font-weight: bold; font-size: 13px; cursor: pointer; }
+  
   #loadingOverlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(18,18,18,0.95); z-index: 50; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
   .spinner { border: 4px solid #333; border-top: 4px solid #4a7; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 15px; }
   @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  
   #settingsModal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 100; justify-content: center; align-items: center; padding: 20px; }
   #settingsBox { background: #222; padding: 20px; border-radius: 12px; width: 100%; max-width: 400px; border: 1px solid #444; }
   #settingsBox h2 { margin-top: 0; font-size: 18px; }
@@ -38,31 +44,37 @@
 <div id="app">
   <div id="header">
     <h1>STENCIL STUDIO</h1>
-    <div style="display:flex; gap:10px;">
-      <button id="btnCancel">✖ Close Image</button>
-      <button id="btnSettings">⚙️</button>
-    </div>
+    <button id="btnCancel">✖ Close Image</button>
   </div>
+  
   <div id="stage">
     <div id="loadingOverlay">
       <div class="spinner"></div>
       <div id="loadingText" style="font-size: 14px; font-weight: bold; color: #4a7;">Processing with Agnes AI...</div>
       <div id="subText" style="font-size: 12px; color:#888; margin-top:5px;">This may take 10-20 seconds</div>
     </div>
+    
     <div id="placeholder">
       <div style="font-size: 40px; margin-bottom: 10px;">🎨</div>
       <div>Tap <b>+</b> below to upload a reference image.<br><br>Then hit Generate to trace it.</div>
     </div>
+    
     <canvas id="canvas"></canvas>
   </div>
+  
   <div id="bottomPanel">
     <div class="input-wrapper">
       <button class="plus-btn" id="btnPlus" title="Upload Reference Image">+</button>
       <textarea id="aiPrompt">Convert this reference image into a clean, high-contrast tattoo stencil using precise technical line-art tracing. Use pure black, crisp outlines on a solid pure white background. Keep fine, consistent linework with subtle line-weight variation to show form, edges, and key contours. Convert shadows and dark areas into clean contour lines rather than solid black fills, gradients, shading, grayscale, stippling, or halftones. No skin textures, background clutter, or mockups—flat on white paper and ready to print as a stencil.</textarea>
     </div>
+    
     <button id="btnAIGenerate">✨ Generate Clean Stencil</button>
     <button id="btnSave">💾 Save Image to Phone</button>
+    
+    <!-- THE SETTINGS BUTTON IS NOW HUGE AND AT THE BOTTOM -->
+    <button id="btnSettings">⚙️ Enter API Key Here</button>
   </div>
+  
   <input type="file" id="hiddenFile" accept="image/*">
 </div>
 
@@ -92,6 +104,12 @@ const settingsModal = document.getElementById('settingsModal');
 let uploadedImageBlob = null;
 let apiKey = localStorage.getItem('agnes_api_key') || '';
 
+// Highlight the settings button red if there is no key saved
+if (!apiKey) {
+  document.getElementById('btnSettings').style.background = '#a44';
+  document.getElementById('btnSettings').style.border = '1px solid #c55';
+}
+
 document.getElementById('btnSettings').onclick = () => {
   document.getElementById('apiKeyInput').value = apiKey;
   settingsModal.style.display = 'flex';
@@ -102,6 +120,11 @@ document.getElementById('btnSaveSettings').onclick = () => {
   localStorage.setItem('agnes_api_key', apiKey);
   alert('API Key saved!');
   settingsModal.style.display = 'none';
+  
+  if (apiKey) {
+    document.getElementById('btnSettings').style.background = '#444';
+    document.getElementById('btnSettings').style.border = '1px solid #666';
+  }
 };
 
 function resetApp() {
@@ -142,7 +165,7 @@ document.getElementById('hiddenFile').onchange = (e) => {
 
 btnAIGenerate.onclick = async () => {
   if (!apiKey) {
-    alert("Please tap the ⚙️ gear icon and enter your Agnes AI API key first.");
+    alert("Please tap the 'Enter API Key Here' button at the bottom first.");
     return;
   }
   if (!uploadedImageBlob) {
@@ -155,7 +178,6 @@ btnAIGenerate.onclick = async () => {
   subText.innerText = "This may take 10-20 seconds";
 
   try {
-    // 1. Convert canvas to Base64 for the image-to-image API
     const tempCanvas = document.createElement('canvas');
     const maxDim = 512; 
     const scale = Math.min(1, maxDim / Math.max(canvas.width, canvas.height));
@@ -164,11 +186,8 @@ btnAIGenerate.onclick = async () => {
     tempCanvas.getContext('2d').drawImage(canvas, 0, 0, tempCanvas.width, tempCanvas.height);
     
     const base64Image = tempCanvas.toDataURL('image/jpeg', 0.8);
-
-    // 2. Get the exact prompt from the text area
     const userPrompt = document.getElementById('aiPrompt').value.trim();
 
-    // 3. Call Agnes AI API (OpenAI-compatible format)
     const response = await fetch('https://api.agnes-ai.com/v1/images/generations', {
       method: 'POST',
       headers: {
@@ -176,9 +195,9 @@ btnAIGenerate.onclick = async () => {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: 'agnes-image-2.1-flash', // Agnes image model
+        model: 'agnes-image-2.1-flash',
         prompt: userPrompt,
-        image: base64Image, // Pass the reference image for image-to-image
+        image: base64Image,
         n: 1,
         size: '1024x1024',
         response_format: 'url'
@@ -196,7 +215,6 @@ btnAIGenerate.onclick = async () => {
       throw new Error("No image returned from API.");
     }
 
-    // 4. Load the result
     const resultImg = new Image();
     resultImg.crossOrigin = "anonymous";
     resultImg.onload = () => {
