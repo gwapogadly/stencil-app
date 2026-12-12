@@ -63,11 +63,11 @@
 <div id="app">
   <div id="header">
     <h1>STENCIL STUDIO</h1>
-    <button id="btnReset">Clear Photo</button>
+    <button id="btnReset">Clear</button>
   </div>
 
   <div id="toolbar">
-    <button id="btnUpload">📷 Load</button>
+    <button id="btnUpload">📷 Load Photo</button>
     <button id="btnFilter" disabled>⚡ Apply</button>
     <button id="btnDownload" disabled>💾 Save</button>
   </div>
@@ -86,7 +86,7 @@
       <div style="margin: 25px 0; text-align: center; color: #666; font-size: 14px;">- OR -</div>
 
       <div id="aiPromptBox">
-        <input type="text" id="aiPrompt" placeholder="e.g. A skull with a crown of thorns">
+        <input type="text" id="aiPrompt" placeholder="e.g. Zeus head with lion, tattoo stencil">
         <button id="btnAIGenerate" style="background:#a74; color:#fff; border:none; padding:14px; border-radius:8px; width:100%; font-weight:bold; font-size:15px;">✨ Generate AI Stencil</button>
       </div>
     </div>
@@ -98,15 +98,20 @@
   <!-- Bottom Controls -->
   <div id="controls">
     <div class="style-grid">
-      <button class="style-btn active" data-style="classic">Clean Linework</button>
-      <button class="style-btn" data-style="stipple">Stipple Shading</button>
-      <button class="style-btn" data-style="broken">Broken Lines</button>
-      <button class="style-btn" data-style="threshold">Pure Black & White</button>
+      <button class="style-btn" data-style="clean">Clean Linework</button>
+      <button class="style-btn active" data-style="stipple">Dotted Shading</button>
+      <button class="style-btn" data-style="hatch">Crosshatch</button>
+      <button class="style-btn" data-style="threshold">Pure B&W</button>
     </div>
     
     <div class="control-row">
-      <label>Shadow Threshold</label>
-      <input type="range" id="threshold" min="10" max="240" value="128">
+      <label>Shadow Detail</label>
+      <input type="range" id="threshold" min="50" max="220" value="140">
+    </div>
+    
+    <div class="control-row">
+      <label>Line Thickness</label>
+      <input type="range" id="lineWeight" min="1" max="5" value="2">
     </div>
   </div>
 </div>
@@ -115,7 +120,7 @@
 document.getElementById('aiPromptBox').style.display = 'block';
 
 let originalImage = null;
-let currentStyle = 'classic';
+let currentStyle = 'stipple';
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
 
@@ -136,7 +141,8 @@ document.getElementById('hiddenFile').onchange = (e) => {
   if (!file) return;
   const img = new Image();
   img.onload = () => {
-    const maxDim = 1000; 
+    // Resize to max 800px to keep processing fast on phones
+    const maxDim = 800; 
     const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
@@ -164,7 +170,7 @@ document.getElementById('btnAIGenerate').onclick = () => {
   loadingOverlay.style.display = 'flex';
   loadingText.innerText = "Generating AI Stencil...";
 
-  const enhancedPrompt = `${prompt}, professional black and white tattoo stencil, clean bold lines, high contrast, pure white background, no shading`;
+  const enhancedPrompt = `${prompt}, traditional tattoo flash stencil, clean bold black outlines, dotted shading, pure white background, high contrast`;
   const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(enhancedPrompt)}?width=600&height=800&nologo=true`;
 
   const resultImg = new Image();
@@ -194,25 +200,15 @@ document.querySelectorAll('.style-btn').forEach(btn => {
 });
 
 document.getElementById('threshold').oninput = applyStyle;
+document.getElementById('lineWeight').oninput = applyStyle;
 document.getElementById('btnFilter').onclick = applyStyle;
 
-// --- BAYER MATRIX (For clean stipple patterns) ---
-const bayerMatrix = [
-  [ 0, 32,  8, 40,  2, 34, 10, 42],
-  [48, 16, 56, 24, 50, 18, 58, 26],
-  [12, 44,  4, 36, 14, 46,  6, 38],
-  [60, 28, 52, 20, 62, 30, 54, 22],
-  [ 3, 35, 11, 43,  1, 33,  9, 41],
-  [51, 19, 59, 27, 49, 17, 57, 25],
-  [15, 47,  7, 39, 13, 45,  5, 37],
-  [63, 31, 55, 23, 61, 29, 53, 21]
-];
-
-// --- CLEAN TATTOO STENCIL ENGINE ---
+// --- PROFESSIONAL STENCIL ALGORITHM ---
 function applyStyle() {
   if (!originalImage) return;
 
   const threshold = parseInt(document.getElementById('threshold').value);
+  const weight = parseInt(document.getElementById('lineWeight').value);
   const w = canvas.width;
   const h = canvas.height;
   const data = originalImage.data;
@@ -220,57 +216,98 @@ function applyStyle() {
   const imgData = ctx.createImageData(w, h);
   const out = imgData.data;
 
-  // Pre-calculate contrast/saturation adjustments
+  // 1. Grayscale Array
+  const gray = new Uint8ClampedArray(w * h);
+  for (let i = 0; i < data.length; i += 4) {
+    gray[i/4] = (data[i] * 0.299 + data[i+1] * 0.587 + data[i+2] * 0.114);
+  }
+
+  // 2. Edge Detection (Sobel)
+  const edges = new Uint8ClampedArray(w * h);
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      const gx = 
+        -1 * gray[i - w - 1] + 1 * gray[i - w + 1] +
+        -2 * gray[i - 1]     + 2 * gray[i + 1] +
+        -1 * gray[i + w - 1] + 1 * gray[i + w + 1];
+      const gy = 
+        -1 * gray[i - w - 1] - 2 * gray[i - w] - 1 * gray[i - w + 1] +
+         1 * gray[i + w - 1] + 2 * gray[i + w] + 1 * gray[i + w + 1];
+      
+      // If magnitude is high, it's an edge
+      if (Math.sqrt(gx * gx + gy * gy) > 60) { 
+        edges[i] = 255;
+      }
+    }
+  }
+
+  // 3. Apply Styles
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4;
+      const i = y * w + x;
+      const o = i * 4;
       
-      // 1. Get Grayscale
-      const gray = 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
-      
-      let finalColor = 255; // Default white
+      let color = 255; // Default white
 
       if (currentStyle === 'threshold') {
-        // Hard Black & White
-        finalColor = gray < threshold ? 0 : 255;
+        color = gray[i] < threshold ? 0 : 255;
       } 
-      else if (currentStyle === 'classic') {
-        // Clean Linework: Solid lines for darks, pure white for everything else
-        // We make the "dark" cutoff a bit stricter to keep outlines clean
-        finalColor = gray < (threshold * 0.8) ? 0 : 255;
-      }
+      else if (currentStyle === 'clean') {
+        // Outlines only
+        color = edges[i] === 255 ? 0 : 255;
+      } 
       else if (currentStyle === 'stipple') {
-        // Solid lines for the darkest parts (outlines)
-        if (gray < (threshold * 0.6)) {
-          finalColor = 0;
+        // Outlines are solid black
+        if (edges[i] === 255) {
+          color = 0;
         } 
-        // Dotted shading for the mid-tones
-        else if (gray < threshold) {
-          const matrixVal = (bayerMatrix[y % 8][x % 8] / 64) * 255;
-          finalColor = gray < matrixVal ? 0 : 255;
-        }
-      }
-      else if (currentStyle === 'broken') {
-        // Solid lines for outlines
-        if (gray < (threshold * 0.6)) {
-          finalColor = 0;
-        } 
-        // Broken dashed lines for the mid-tones
-        else if (gray < threshold) {
-           // Horizontal dashed pattern
-           if (y % 4 === 0 || y % 4 === 1) {
-             finalColor = 0;
+        // Shadows (dark areas) get a dot pattern
+        else if (gray[i] < threshold) {
+           // Create a grid-based dot pattern
+           const dotSpacing = 4; 
+           if ((x % dotSpacing === 0) && (y % dotSpacing === 0)) {
+             // Only draw dot if the area is dark enough
+             const darkness = 255 - gray[i];
+             // Probability of drawing a dot based on darkness
+             if (Math.random() < (darkness / 150)) {
+               color = 0;
+             }
            }
         }
       }
+      else if (currentStyle === 'hatch') {
+        if (edges[i] === 255) {
+          color = 0;
+        } 
+        else if (gray[i] < threshold) {
+          // Diagonal crosshatch lines
+          if ((x + y) % 6 === 0 || (x - y) % 6 === 0) {
+             color = 0;
+          }
+        }
+      }
 
-      // Write pixel
-      out[i] = out[i+1] = out[i+2] = finalColor;
-      out[i+3] = 255;
+      out[o] = out[o+1] = out[o+2] = color;
+      out[o+3] = 255;
     }
   }
 
   ctx.putImageData(imgData, 0, 0);
+
+  // 4. Thicken the lines for printing
+  if (weight > 1 && currentStyle !== 'threshold') {
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = w; tempCanvas.height = h;
+    tempCanvas.getContext('2d').drawImage(canvas, 0, 0);
+    
+    for (let i = 1; i < weight; i++) {
+      ctx.drawImage(tempCanvas, i, 0);
+      ctx.drawImage(tempCanvas, -i, 0);
+      ctx.drawImage(tempCanvas, 0, i);
+      ctx.drawImage(tempCanvas, 0, -i);
+    }
+  }
 }
 
 document.getElementById('btnDownload').onclick = () => {
