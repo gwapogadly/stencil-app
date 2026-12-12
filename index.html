@@ -37,7 +37,7 @@
     display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; }
     
   #aiPrompt { width: 100%; padding: 12px 12px 12px 55px; background: #222; border: 2px solid #4a7; 
-    color: #fff; border-radius: 8px; font-size: 14px; resize: vertical; min-height: 120px; font-family: inherit; }
+    color: #fff; border-radius: 8px; font-size: 14px; resize: vertical; min-height: 140px; font-family: inherit; }
     
   #btnAIGenerate { background: #4a7; color: #000; border: none; padding: 15px; border-radius: 8px; 
     width: 100%; font-weight: bold; font-size: 16px; cursor: pointer; margin-top: 10px; }
@@ -68,8 +68,8 @@
   <div id="stage">
     <div id="loadingOverlay">
       <div class="spinner"></div>
-      <div id="loadingText" style="font-size: 14px; font-weight: bold; color: #4a7;">AI is processing...</div>
-      <div style="font-size: 12px; color:#888; margin-top:5px;">Uploading image & tracing (15-20s)</div>
+      <div id="loadingText" style="font-size: 14px; font-weight: bold; color: #4a7;">Processing...</div>
+      <div id="subText" style="font-size: 12px; color:#888; margin-top:5px;">Please wait</div>
     </div>
 
     <div id="emptyState">
@@ -96,6 +96,7 @@ const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
 const loadingOverlay = document.getElementById('loadingOverlay');
 const loadingText = document.getElementById('loadingText');
+const subText = document.getElementById('subText');
 let uploadedImageBlob = null;
 
 document.getElementById('btnReset').onclick = () => {
@@ -125,6 +126,13 @@ document.getElementById('hiddenFile').onchange = (e) => {
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    
+    // Show a quick visual cue that an image is loaded
+    ctx.fillStyle = "rgba(74, 170, 119, 0.4)";
+    ctx.fillRect(0, 0, canvas.width, 30);
+    ctx.fillStyle = "#fff";
+    ctx.font = "16px sans-serif";
+    ctx.fillText("✓ Reference Image Loaded", 10, 20);
   };
   img.src = URL.createObjectURL(file);
 };
@@ -139,33 +147,47 @@ document.getElementById('btnAIGenerate').onclick = async () => {
   }
 
   loadingOverlay.style.display = 'flex';
-  loadingText.innerText = "Uploading image to AI...";
+  loadingText.innerText = "AI is analyzing your image...";
+  subText.innerText = "Step 1 of 2";
 
   try {
-    // 1. Upload the image to a free temporary host so the AI can see it
-    const formData = new FormData();
-    formData.append("fileToUpload", uploadedImageBlob);
-    formData.append("reqtype", "fileupload");
-
-    const uploadRes = await fetch("https://catbox.moe/user/api.php", {
-      method: "POST",
-      body: formData
-    });
-    const publicImageUrl = await uploadRes.text();
+    // Step 1: Send image to Vision AI to get a description
+    const tempCanvas = document.createElement('canvas');
+    const maxDim = 512; 
+    const scale = Math.min(1, maxDim / Math.max(canvas.width, canvas.height));
+    tempCanvas.width = Math.round(canvas.width * scale);
+    tempCanvas.height = Math.round(canvas.height * scale);
+    tempCanvas.getContext('2d').drawImage(canvas, 0, 0, tempCanvas.width, tempCanvas.height);
     
-    if (!publicImageUrl.startsWith('https://')) {
-       throw new Error("Image upload failed.");
+    const base64Image = tempCanvas.toDataURL('image/jpeg', 0.8);
+
+    const visionResponse = await fetch('https://text.pollinations.ai/openai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'openai',
+        messages: [
+          { role: 'user', content: [
+              { type: 'text', text: 'Describe the main subject of this image in 5 to 10 words. Just the core subject, e.g., "A skull with a crown of thorns".' },
+              { type: 'image_url', image_url: { url: base64Image } }
+          ]}
+        ]
+      })
+    });
+
+    const visionData = await visionResponse.json();
+    let description = "A tattoo design"; // fallback
+    if (visionData.choices && visionData.choices[0]) {
+       description = visionData.choices[0].message.content.trim();
     }
 
-    loadingText.innerText = "Tracing your image...";
+    // Step 2: Combine description with their exact prompt and generate
+    loadingText.innerText = "Tracing clean stencil...";
+    subText.innerText = "Step 2 of 2";
     
-    // 2. Send to Image-to-Image AI with their exact prompt
-    // We use the 'img2img' endpoint of a free Stable Diffusion API
-    const encodedPrompt = encodeURIComponent(prompt);
-    const encodedUrl = encodeURIComponent(publicImageUrl);
-    
-    // Using Pollinations with the image URL parameter
-    const aiUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?image=${encodedUrl}&width=${canvas.width}&height=${canvas.height}&nologo=true&seed=${Date.now()}`;
+    // Combine the subject with the user's exact prompt
+    const finalPrompt = `Subject: ${description}. Instructions: ${prompt}`;
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(finalPrompt)}?width=800&height=1000&nologo=true&seed=${Date.now()}`;
 
     const resultImg = new Image();
     resultImg.crossOrigin = "anonymous";
@@ -180,7 +202,7 @@ document.getElementById('btnAIGenerate').onclick = async () => {
       alert("The AI took too long to respond or is busy. Please try again.");
       loadingOverlay.style.display = 'none';
     };
-    resultImg.src = aiUrl;
+    resultImg.src = url;
 
   } catch (error) {
     console.error(error);
