@@ -10,33 +10,35 @@
   html, body { margin: 0; padding: 0; background: #121212; color: #eee; font-family: system-ui, -apple-system, sans-serif; height: 100vh; height: 100dvh; overflow: hidden; }
   #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   
-  /* Header */
   #header { display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; background: #1a1a1a; border-bottom: 1px solid #333; flex-shrink: 0; z-index: 20; }
   #header h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 1px; }
   #btnCancel { background: #a44; border: 1px solid #c55; color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; display: none; }
   
-  /* Canvas Area */
   #stage { flex: 1; display: flex; align-items: center; justify-content: center; background: #000; position: relative; min-height: 0; padding: 10px; flex-direction: column; }
   #canvas { display: none; max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid #333; background: #fff; }
   #placeholder { color: #666; text-align: center; font-size: 14px; padding: 20px; }
   #hiddenFile { display: none; }
   
-  /* Bottom Panel */
-  #bottomPanel { background: #1a1a1a; border-top: 1px solid #333; padding: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); flex-shrink: 0; z-index: 20; display: flex; flex-direction: column; gap: 10px; }
+  #bottomPanel { background: #1a1a1a; border-top: 1px solid #333; padding: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); flex-shrink: 0; z-index: 20; display: flex; flex-direction: column; gap: 10px; }
   
+  /* 3x3 Filter Grid */
   .filter-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; width: 100%; }
-  .filter-btn { background: #222; border: 1px solid #444; color: #ccc; padding: 10px 4px; border-radius: 6px; font-size: 11px; font-weight: bold; }
-  .filter-btn.active { background: #4a7; color: #000; border-color: #4a7; }
+  .filter-btn { background: #2a2a2a; border: 1px solid #444; color: #ccc; padding: 10px 2px; border-radius: 6px; font-size: 11px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .filter-btn.active { background: #f0a500; color: #000; border-color: #f0a500; }
   
-  .sliders { display: flex; flex-direction: column; gap: 8px; }
+  .sliders { display: flex; flex-direction: column; gap: 5px; margin-bottom: 5px; }
   .control-row { display: flex; align-items: center; gap: 8px; }
   .control-row label { font-size: 11px; color: #aaa; width: 75px; }
   .control-row input[type=range] { flex: 1; height: 20px; }
   
-  #btnUpload { background: #333; color: #fff; border: 1px solid #555; padding: 14px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 15px; }
-  #btnPrint { background: #f0a500; color: #000; border: none; padding: 14px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 15px; display: none; }
+  #btnUpload { background: #333; color: #fff; border: 1px solid #555; padding: 12px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 14px; }
+  #btnPrint { background: #f0a500; color: #000; border: none; padding: 12px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 14px; display: none; }
   
-  /* Print CSS */
+  /* Loading Overlay */
+  #loadingOverlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(18,18,18,0.85); z-index: 50; flex-direction: column; align-items: center; justify-content: center; }
+  .spinner { border: 4px solid #333; border-top: 4px solid #f0a500; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 15px; }
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
   @media print {
     body * { visibility: hidden; }
     #stage, #canvas { visibility: visible; position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; border: none; object-fit: contain; }
@@ -53,6 +55,10 @@
   </div>
   
   <div id="stage">
+    <div id="loadingOverlay">
+      <div class="spinner"></div>
+      <div style="font-size: 14px; font-weight: bold; color: #f0a500;">Processing...</div>
+    </div>
     <div id="placeholder">
       <div style="font-size: 40px; margin-bottom: 10px;">🖨️</div>
       <div>Upload an image to apply filters and print.</div>
@@ -62,12 +68,15 @@
   
   <div id="bottomPanel">
     <div class="filter-grid">
-      <button class="filter-btn active" data-filter="lineart">Line Art</button>
-      <button class="filter-btn" data-filter="dither">Dithering</button>
-      <button class="filter-btn" data-filter="halftone">Halftone</button>
-      <button class="filter-btn" data-filter="bw">B&W</button>
-      <button class="filter-btn" data-filter="contour">Contour</button>
+      <button class="filter-btn" data-filter="realistic">Realistic</button>
       <button class="filter-btn" data-filter="original">Original</button>
+      <button class="filter-btn" data-filter="bw">B/W</button>
+      <button class="filter-btn" data-filter="dither">Dithering</button>
+      <button class="filter-btn" data-filter="line">Line</button>
+      <button class="filter-btn" data-filter="contour">Contour</button>
+      <button class="filter-btn" data-filter="remove_shadow">Remove Shadow</button>
+      <button class="filter-btn active" data-filter="lineart">Line Art</button>
+      <button class="filter-btn" data-filter="halftone">Halftone</button>
     </div>
     
     <div class="sliders">
@@ -76,7 +85,7 @@
         <input type="range" id="threshold" min="10" max="240" value="128">
       </div>
       <div class="control-row">
-        <label>Line Weight</label>
+        <label>Thickness</label>
         <input type="range" id="lineWeight" min="1" max="4" value="1">
       </div>
     </div>
@@ -97,11 +106,12 @@ const btnUpload = document.getElementById('btnUpload');
 const btnPrint = document.getElementById('btnPrint');
 const thresholdSlider = document.getElementById('threshold');
 const lineWeightSlider = document.getElementById('lineWeight');
+const loadingOverlay = document.getElementById('loadingOverlay');
 
-let originalImage = null;
+let originalImageData = null;
 let currentFilter = 'lineart';
 
-// --- Upload Logic ---
+// --- Upload ---
 btnUpload.onclick = () => document.getElementById('hiddenFile').click();
 
 document.getElementById('hiddenFile').onchange = (e) => {
@@ -115,14 +125,13 @@ document.getElementById('hiddenFile').onchange = (e) => {
     btnUpload.style.display = 'none';
     btnPrint.style.display = 'block';
     
-    // Scale to fit mobile screen
     const maxDim = 1000;
     const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
     
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    originalImage = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     
     applyFilter();
   };
@@ -130,7 +139,7 @@ document.getElementById('hiddenFile').onchange = (e) => {
 };
 
 btnCancel.onclick = () => {
-  originalImage = null;
+  originalImageData = null;
   canvas.style.display = 'none';
   placeholder.style.display = 'block';
   btnCancel.style.display = 'none';
@@ -151,146 +160,231 @@ document.querySelectorAll('.filter-btn').forEach(btn => {
 thresholdSlider.oninput = applyFilter;
 lineWeightSlider.oninput = applyFilter;
 
-// --- The Filter Engine ---
-function applyFilter() {
-  if (!originalImage) return;
-
-  const w = canvas.width;
-  const h = canvas.height;
-  const thresh = parseInt(thresholdSlider.value);
-  const weight = parseInt(lineWeightSlider.value);
+// --- Helper: Gaussian Blur (Approximation for speed) ---
+// We use a box blur to simulate a gaussian blur so it runs fast on mobile
+function boxBlur(srcData, w, h, radius) {
+  const tempData = new Uint8ClampedArray(srcData.length);
+  const outData = new Uint8ClampedArray(srcData.length);
   
-  // Create a fresh working canvas
-  const tempCanvas = document.createElement('canvas');
-  tempCanvas.width = w; tempCanvas.height = h;
-  const tempCtx = tempCanvas.getContext('2d');
-  tempCtx.putImageData(originalImage, 0, 0);
-  
-  if (currentFilter === 'original') {
-    ctx.putImageData(originalImage, 0, 0);
-    return;
-  }
-
-  const imgData = tempCtx.getImageData(0, 0, w, h);
-  const data = imgData.data;
-  
-  // 1. Grayscale array
-  const gray = new Uint8ClampedArray(w * h);
-  for (let i = 0; i < data.length; i += 4) {
-    gray[i/4] = (data[i] * 0.299 + data[i+1] * 0.587 + data[i+2] * 0.114);
-  }
-
-  // Prepare output
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, w, h);
-
-  if (currentFilter === 'bw') {
-    const outImg = ctx.createImageData(w, h);
-    for (let i = 0; i < gray.length; i++) {
-      const v = gray[i] < thresh ? 0 : 255;
-      const o = i * 4;
-      outImg.data[o] = outImg.data[o+1] = outImg.data[o+2] = v;
-      outImg.data[o+3] = 255;
-    }
-    ctx.putImageData(outImg, 0, 0);
-  } 
-  else if (currentFilter === 'lineart' || currentFilter === 'contour') {
-    // Edge Detection for Line Art / Contour
-    const edges = new Uint8ClampedArray(w * h);
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
-        const i = y * w + x;
-        const gx = 
-          -1 * gray[i - w - 1] + 1 * gray[i - w + 1] +
-          -2 * gray[i - 1]     + 2 * gray[i + 1] +
-          -1 * gray[i + w - 1] + 1 * gray[i + w + 1];
-        const gy = 
-          -1 * gray[i - w - 1] - 2 * gray[i - w] - 1 * gray[i - w + 1] +
-           1 * gray[i + w - 1] + 2 * gray[i + w] + 1 * gray[i + w + 1];
-        
-        // Contour uses a higher threshold (only strongest edges)
-        const cutoff = currentFilter === 'contour' ? thresh * 1.5 : thresh;
-        if (Math.sqrt(gx * gx + gy * gy) > cutoff) { 
-          edges[i] = 255;
-        }
+  // Horizontal pass
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let r = 0, g = 0, b = 0, count = 0;
+      for (let i = -radius; i <= radius; i++) {
+        const nx = Math.min(w - 1, Math.max(0, x + i));
+        const idx = (y * w + nx) * 4;
+        r += srcData[idx]; g += srcData[idx+1]; b += srcData[idx+2];
+        count++;
       }
-    }
-    
-    const outImg = ctx.createImageData(w, h);
-    for (let i = 0; i < edges.length; i++) {
-      const v = edges[i] === 255 ? 0 : 255;
-      const o = i * 4;
-      outImg.data[o] = outImg.data[o+1] = outImg.data[o+2] = v;
-      outImg.data[o+3] = 255;
-    }
-    ctx.putImageData(outImg, 0, 0);
-    
-    // Thicken
-    if (weight > 1) {
-      const tmp = document.createElement('canvas');
-      tmp.width = w; tmp.height = h;
-      tmp.getContext('2d').drawImage(canvas, 0, 0);
-      for (let i = 1; i < weight; i++) {
-        ctx.drawImage(tmp, i, 0);
-        ctx.drawImage(tmp, -i, 0);
-        ctx.drawImage(tmp, 0, i);
-        ctx.drawImage(tmp, 0, -i);
-      }
+      const idx = (y * w + x) * 4;
+      tempData[idx] = r / count;
+      tempData[idx+1] = g / count;
+      tempData[idx+2] = b / count;
+      tempData[idx+3] = 255;
     }
   }
-  else if (currentFilter === 'dither') {
-    // Floyd-Steinberg Dithering
-    const outImg = ctx.createImageData(w, h);
-    const out = outImg.data;
-    const tempGray = new Float32Array(gray); // copy for error diffusion
-
+  
+  // Vertical pass
+  for (let x = 0; x < w; x++) {
     for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = y * w + x;
-        const oldPixel = tempGray[i];
-        const newPixel = oldPixel < thresh ? 0 : 255;
-        const error = oldPixel - newPixel;
-        
-        tempGray[i] = newPixel;
-        
-        // Distribute error
-        if (x + 1 < w) tempGray[i + 1] += error * 7 / 16;
-        if (y + 1 < h) {
-          if (x > 0) tempGray[i + w - 1] += error * 3 / 16;
-          tempGray[i + w] += error * 5 / 16;
-          if (x + 1 < w) tempGray[i + w + 1] += error * 1 / 16;
-        }
-        
-        const o = i * 4;
-        out[o] = out[o+1] = out[o+2] = newPixel;
-        out[o+3] = 255;
+      let r = 0, g = 0, b = 0, count = 0;
+      for (let i = -radius; i <= radius; i++) {
+        const ny = Math.min(h - 1, Math.max(0, y + i));
+        const idx = (ny * w + x) * 4;
+        r += tempData[idx]; g += tempData[idx+1]; b += tempData[idx+2];
+        count++;
       }
-    }
-    ctx.putImageData(outImg, 0, 0);
-  }
-  else if (currentFilter === 'halftone') {
-    // Dot pattern halftone
-    ctx.fillStyle = '#000';
-    const spacing = 4; 
-    for (let y = 0; y < h; y += spacing) {
-      for (let x = 0; x < w; x += spacing) {
-        // Sample the center of the grid block
-        const i = Math.min(y + Math.floor(spacing/2), h-1) * w + Math.min(x + Math.floor(spacing/2), w-1);
-        const brightness = gray[i];
-        
-        // If it's dark, draw a circle
-        if (brightness < thresh) {
-          const radius = ((thresh - brightness) / thresh) * (spacing / 2);
-          ctx.beginPath();
-          ctx.arc(x + spacing/2, y + spacing/2, radius, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
+      const idx = (y * w + x) * 4;
+      outData[idx] = r / count;
+      outData[idx+1] = g / count;
+      outData[idx+2] = b / count;
+      outData[idx+3] = 255;
     }
   }
+  return outData;
 }
 
-// --- Print / Save ---
+// --- Main Filter Engine ---
+function applyFilter() {
+  if (!originalImageData) return;
+  loadingOverlay.style.display = 'flex';
+
+  setTimeout(() => {
+    const w = canvas.width;
+    const h = canvas.height;
+    const thresh = parseInt(thresholdSlider.value);
+    const weight = parseInt(lineWeightSlider.value);
+    
+    const srcData = originalImageData.data;
+    
+    // Create grayscale array
+    const gray = new Uint8ClampedArray(w * h);
+    for (let i = 0; i < srcData.length; i += 4) {
+      gray[i/4] = (srcData[i] * 0.299 + srcData[i+1] * 0.587 + srcData[i+2] * 0.114);
+    }
+
+    const outImg = ctx.createImageData(w, h);
+    const out = outImg.data;
+
+    // 1. Original
+    if (currentFilter === 'original') {
+      ctx.putImageData(originalImageData, 0, 0);
+      loadingOverlay.style.display = 'none';
+      return;
+    }
+
+    // 2. B/W (Simple Threshold)
+    if (currentFilter === 'bw') {
+      for (let i = 0; i < gray.length; i++) {
+        const v = gray[i] < thresh ? 0 : 255;
+        const o = i * 4;
+        out[o] = out[o+1] = out[o+2] = v;
+        out[o+3] = 255;
+      }
+      ctx.putImageData(outImg, 0, 0);
+    } 
+    
+    // 3. Dithering (Floyd-Steinberg)
+    else if (currentFilter === 'dither') {
+      const tempGray = new Float32Array(gray);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          const oldPixel = tempGray[i];
+          const newPixel = oldPixel < thresh ? 0 : 255;
+          const error = oldPixel - newPixel;
+          tempGray[i] = newPixel;
+          
+          if (x + 1 < w) tempGray[i + 1] += error * 7 / 16;
+          if (y + 1 < h) {
+            if (x > 0) tempGray[i + w - 1] += error * 3 / 16;
+            tempGray[i + w] += error * 5 / 16;
+            if (x + 1 < w) tempGray[i + w + 1] += error * 1 / 16;
+          }
+          const o = i * 4;
+          out[o] = out[o+1] = out[o+2] = newPixel;
+          out[o+3] = 255;
+        }
+      }
+      ctx.putImageData(outImg, 0, 0);
+    }
+
+    // 4. Halftone (Dot Grid)
+    else if (currentFilter === 'halftone') {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#000';
+      const spacing = 5; 
+      for (let y = 0; y < h; y += spacing) {
+        for (let x = 0; x < w; x += spacing) {
+          const i = Math.min(y + Math.floor(spacing/2), h-1) * w + Math.min(x + Math.floor(spacing/2), w-1);
+          const brightness = gray[i];
+          if (brightness < thresh) {
+            const radius = ((thresh - brightness) / thresh) * (spacing / 1.5);
+            ctx.beginPath();
+            ctx.arc(x + spacing/2, y + spacing/2, radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      loadingOverlay.style.display = 'none';
+      return; // Canvas is already drawn
+    }
+
+    // 5. Realistic (Heavy blur, High Contrast)
+    else if (currentFilter === 'realistic') {
+      const blurred = boxBlur(srcData, w, h, 2);
+      for (let i = 0; i < srcData.length; i += 4) {
+        const g = (blurred[i] * 0.299 + blurred[i+1] * 0.587 + blurred[i+2] * 0.114);
+        const v = g < thresh ? 0 : 255;
+        out[i] = out[i+1] = out[i+2] = v;
+        out[i+3] = 255;
+      }
+      ctx.putImageData(outImg, 0, 0);
+    }
+
+    // 6. Remove Shadow (Illumination correction)
+    else if (currentFilter === 'remove_shadow') {
+      const blurred = boxBlur(srcData, w, h, 15); // Heavy blur for background
+      for (let i = 0; i < srcData.length; i += 4) {
+        // Divide original by blurred background to remove shadows
+        const r = Math.min(255, (srcData[i] / (blurred[i] + 1)) * 255);
+        const g = Math.min(255, (srcData[i+1] / (blurred[i+1] + 1)) * 255);
+        const b = Math.min(255, (srcData[i+2] / (blurred[i+2] + 1)) * 255);
+        const grayVal = (r * 0.299 + g * 0.587 + b * 0.114);
+        const v = grayVal < thresh ? 0 : 255;
+        out[i] = out[i+1] = out[i+2] = v;
+        out[i+3] = 255;
+      }
+      ctx.putImageData(outImg, 0, 0);
+    }
+
+    // 7, 8, 9. Line, Contour, Line Art (Sobel with Blur)
+    else if (currentFilter === 'line' || currentFilter === 'contour' || currentFilter === 'lineart') {
+      // Blur heavily to remove photo noise
+      const blurRadius = currentFilter === 'lineart' ? 3 : 1; 
+      const blurred = boxBlur(srcData, w, h, blurRadius);
+      
+      const blurGray = new Uint8ClampedArray(w * h);
+      for (let i = 0; i < blurred.length; i += 4) {
+        blurGray[i/4] = (blurred[i] * 0.299 + blurred[i+1] * 0.587 + blurred[i+2] * 0.114);
+      }
+
+      const edges = new Uint8ClampedArray(w * h);
+      
+      // Sobel
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const i = y * w + x;
+          const gx = 
+            -1 * blurGray[i - w - 1] + 1 * blurGray[i - w + 1] +
+            -2 * blurGray[i - 1]     + 2 * blurGray[i + 1] +
+            -1 * blurGray[i + w - 1] + 1 * blurGray[i + w + 1];
+          const gy = 
+            -1 * blurGray[i - w - 1] - 2 * blurGray[i - w] - 1 * blurGray[i - w + 1] +
+             1 * blurGray[i + w - 1] + 2 * blurGray[i + w] + 1 * blurGray[i + w + 1];
+          
+          let mag = Math.sqrt(gx * gx + gy * gy);
+          
+          // Adjust thresholds based on filter
+          let cutoff = thresh;
+          if (currentFilter === 'line') cutoff = thresh * 1.5; // Cleaner lines
+          if (currentFilter === 'contour') cutoff = thresh * 0.7; // More lines
+          if (currentFilter === 'lineart') cutoff = thresh * 1.2; // Balanced
+
+          if (mag > cutoff) { 
+            edges[i] = 255;
+          }
+        }
+      }
+      
+      // Write to image
+      for (let i = 0; i < edges.length; i++) {
+        const v = edges[i] === 255 ? 0 : 255;
+        const o = i * 4;
+        out[o] = out[o+1] = out[o+2] = v;
+        out[o+3] = 255;
+      }
+      ctx.putImageData(outImg, 0, 0);
+      
+      // Thicken if needed
+      if (weight > 1) {
+        const tmp = document.createElement('canvas');
+        tmp.width = w; tmp.height = h;
+        tmp.getContext('2d').drawImage(canvas, 0, 0);
+        for (let i = 1; i < weight; i++) {
+          ctx.drawImage(tmp, i, 0);
+          ctx.drawImage(tmp, -i, 0);
+          ctx.drawImage(tmp, 0, i);
+          ctx.drawImage(tmp, 0, -i);
+        }
+      }
+    }
+
+    loadingOverlay.style.display = 'none';
+  }, 50);
+}
+
 btnPrint.onclick = () => {
   window.print();
 };
