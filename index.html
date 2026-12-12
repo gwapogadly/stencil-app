@@ -15,22 +15,26 @@
   #header { display: flex; justify-content: space-between; align-items: center; 
     padding: 10px 15px; background: #1a1a1a; border-bottom: 1px solid #333; flex-shrink: 0; }
   #header h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 1px; }
-  #btnSettings { background: none; border: none; color: #eee; font-size: 20px; cursor: pointer; }
   
   #toolbar { display: flex; gap: 10px; padding: 10px 15px; background: #1a1a1a; 
-    border-bottom: 1px solid #333; justify-content: center; flex-shrink: 0; }
+    border-bottom: 1px solid #333; justify-content: center; flex-shrink: 0; flex-wrap: wrap; }
   #toolbar button { flex: 1; background: #2a2a2a; color: #eee; border: 1px solid #444; 
-    border-radius: 8px; padding: 12px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    border-radius: 8px; padding: 12px; font-size: 14px; font-weight: bold; cursor: pointer; min-width: 120px; }
   #toolbar button:disabled { opacity: 0.5; cursor: not-allowed; }
-  #btnAI { background: #4a7 !important; color: #000 !important; border: none !important; }
+  #btnAI { background: #a74 !important; color: #fff !important; border: none !important; }
+  #btnFilter { background: #47a !important; color: #fff !important; border: none !important; }
 
   #stage { flex: 1; display: flex; align-items: center; justify-content: center; 
-    background: #121212; position: relative; overflow: auto; min-height: 0; padding: 10px; }
+    background: #121212; position: relative; overflow: auto; min-height: 0; padding: 10px; flex-direction: column; gap: 10px; }
   #emptyState { text-align: center; color: #666; }
   #emptyState button { margin-top: 20px; background: #4a7; color: #000; border: none; 
     padding: 12px 24px; border-radius: 8px; font-weight: bold; font-size: 16px; }
-  #canvas { display: none; max-width: 100%; max-height: 100%; object-fit: contain; }
+  #canvas { display: none; max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid #333; }
   #hiddenFile { display: none; }
+
+  /* Prompt Input Box */
+  #aiPromptBox { display: none; width: 100%; max-width: 400px; gap: 10px; margin-top: 20px; }
+  #aiPrompt { width: 100%; padding: 12px; background: #222; border: 1px solid #444; color: #fff; border-radius: 8px; font-size: 14px; }
 
   #loadingOverlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; 
     background: rgba(18,18,18,0.9); z-index: 50; flex-direction: column; 
@@ -38,17 +42,6 @@
   .spinner { border: 4px solid #333; border-top: 4px solid #4a7; border-radius: 50%; 
     width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 15px; }
   @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-
-  #settingsModal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; 
-    background: rgba(0,0,0,0.8); z-index: 100; justify-content: center; align-items: center; padding: 20px; }
-  #settingsBox { background: #222; padding: 20px; border-radius: 12px; width: 100%; max-width: 400px; 
-    border: 1px solid #444; }
-  #settingsBox h2 { margin-top: 0; font-size: 18px; }
-  #settingsBox label { display: block; margin: 15px 0 5px; font-size: 13px; color: #aaa; }
-  #settingsBox input { width: 100%; background: #111; color: #eee; border: 1px solid #444; 
-    padding: 10px; border-radius: 6px; font-size: 14px; }
-  #settingsBox button { width: 100%; margin-top: 20px; background: #4a7; color: #000; 
-    border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -56,81 +49,54 @@
 <div id="app">
   <div id="header">
     <h1>STENCIL STUDIO</h1>
-    <button id="btnSettings">⚙️</button>
   </div>
 
   <div id="toolbar">
-    <button id="btnAI" disabled>✨ Generate AI Stencil</button>
-    <button id="btnEdit" disabled>🎨 Edit (Soon)</button>
+    <button id="btnUpload">📷 Load Photo</button>
+    <button id="btnFilter" disabled>⚡ Make Stencil</button>
   </div>
 
   <div id="stage">
     <div id="loadingOverlay">
       <div class="spinner"></div>
-      <div id="loadingText" style="font-size: 14px; font-weight: bold; color: #4a7;">Generating AI Stencil...</div>
-      <div style="font-size: 12px; color: #888; margin-top: 5px;">This takes about 10-15 seconds.</div>
+      <div id="loadingText" style="font-size: 14px; font-weight: bold; color: #4a7;">Processing...</div>
     </div>
 
     <div id="emptyState">
-      <div style="font-size: 40px; margin-bottom: 10px;">📷</div>
-      <div>Load a photo to start</div>
-      <button id="btnUpload">Select Photo</button>
-      <input type="file" id="hiddenFile" accept="image/*">
+      <div style="font-size: 40px; margin-bottom: 10px;">🎨</div>
+      <div>Upload a photo to turn it into a stencil.<br><br>Or type a prompt below for AI:</div>
+      
+      <div id="aiPromptBox">
+        <input type="text" id="aiPrompt" placeholder="e.g. A skull with a crown of thorns, stencil">
+        <button id="btnAIGenerate" style="background:#a74; color:#fff; border:none; padding:12px; border-radius:8px; width:100%; font-weight:bold; margin-top:8px; cursor:pointer;">✨ Generate AI Text to Tattoo</button>
+      </div>
     </div>
+    
+    <input type="file" id="hiddenFile" accept="image/*">
     <canvas id="canvas"></canvas>
   </div>
 </div>
 
-<div id="settingsModal">
-  <div id="settingsBox">
-    <h2>Cloudflare AI Settings</h2>
-    <p style="font-size: 12px; color: #888;">Your keys are saved locally on your phone.</p>
-    <label>Account ID</label>
-    <input type="text" id="cfAccountId" placeholder="Paste your Account ID here">
-    <label>API Token</label>
-    <input type="password" id="cfApiToken" placeholder="Paste your API Token here">
-    <button id="btnSaveSettings">Save Keys</button>
-    <button id="btnCloseSettings" style="background: #333; color: #eee; margin-top: 10px;">Cancel</button>
-  </div>
-</div>
-
 <script>
-const appState = {
-  imageLoaded: false,
-  accountId: localStorage.getItem('cf_account_id') || '',
-  apiToken: localStorage.getItem('cf_api_token') || ''
-};
+// Show the prompt box by default since we don't need API keys anymore
+document.getElementById('aiPromptBox').style.display = 'block';
 
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
 const emptyState = document.getElementById('emptyState');
-const btnAI = document.getElementById('btnAI');
-const settingsModal = document.getElementById('settingsModal');
+const btnFilter = document.getElementById('btnFilter');
 const loadingOverlay = document.getElementById('loadingOverlay');
+const loadingText = document.getElementById('loadingText');
 
-document.getElementById('btnSettings').onclick = () => {
-  document.getElementById('cfAccountId').value = appState.accountId;
-  document.getElementById('cfApiToken').value = appState.apiToken;
-  settingsModal.style.display = 'flex';
-};
-document.getElementById('btnCloseSettings').onclick = () => settingsModal.style.display = 'none';
-document.getElementById('btnSaveSettings').onclick = () => {
-  appState.accountId = document.getElementById('cfAccountId').value.trim();
-  appState.apiToken = document.getElementById('cfApiToken').value.trim();
-  localStorage.setItem('cf_account_id', appState.accountId);
-  localStorage.setItem('cf_api_token', appState.apiToken);
-  alert('Keys saved successfully!');
-  settingsModal.style.display = 'none';
-};
-
+// --- Upload & Offline Stencil Filter ---
 document.getElementById('btnUpload').onclick = () => document.getElementById('hiddenFile').click();
+
 document.getElementById('hiddenFile').onchange = (e) => {
   const file = e.target.files[0];
   if (!file) return;
   const img = new Image();
   img.onload = () => {
-    // Shrunk to 256px to guarantee the proxy doesn't reject the file size
-    const maxDim = 256; 
+    const maxDim = 800; 
     const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
@@ -138,89 +104,59 @@ document.getElementById('hiddenFile').onchange = (e) => {
     
     emptyState.style.display = 'none';
     canvas.style.display = 'block';
-    btnAI.disabled = false;
-    document.getElementById('btnEdit').disabled = false;
-    appState.imageLoaded = true;
+    btnFilter.disabled = false;
   };
   img.src = URL.createObjectURL(file);
 };
 
-btnAI.onclick = async () => {
-  if (!appState.accountId || !appState.apiToken) {
-    alert('Please go to Settings (⚙️) and enter your Cloudflare API keys first.');
+// Turns the photo into a black and white stencil using Canvas math
+btnFilter.onclick = () => {
+  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const data = imgData.data;
+  
+  for (let i = 0; i < data.length; i += 4) {
+    // Grayscale
+    const gray = 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
+    // Threshold (make it stark black or white)
+    const val = gray < 128 ? 0 : 255;
+    data[i] = val;
+    data[i+1] = val;
+    data[i+2] = val;
+  }
+  ctx.putImageData(imgData, 0, 0);
+};
+
+// --- Free AI Text to Stencil (No API key required) ---
+document.getElementById('btnAIGenerate').onclick = () => {
+  const prompt = document.getElementById('aiPrompt').value.trim();
+  if (!prompt) {
+    alert("Please type what you want to generate first.");
     return;
   }
 
+  emptyState.style.display = 'none';
+  canvas.style.display = 'block';
   loadingOverlay.style.display = 'flex';
-  btnAI.disabled = true;
+  loadingText.innerText = "Generating AI Stencil... (This takes 5-10s)";
 
-  try {
-    const dataURL = canvas.toDataURL('image/jpeg', 0.8);
-    const base64 = dataURL.split(',')[1];
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    const imageBytes = Array.from(bytes);
+  // Pollinations AI is a free, keyless API
+  const enhancedPrompt = `${prompt}, professional black and white tattoo stencil, dotted shading, clean lines, white background, high contrast`;
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(enhancedPrompt)}?width=600&height=600&nologo=true`;
 
-    const targetUrl = `https://api.cloudflare.com/client/v4/accounts/${appState.accountId}/ai/run/@cf/runwayml/stable-diffusion-v1-5-img2img`;
-    
-    // Using a highly reliable open-source proxy (corsproxy.io)
-    const url = `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`;
-    
-    const payload = {
-      prompt: "professional black and white tattoo stencil, dotted shading, clean lines, white background, high contrast, crisp",
-      negative_prompt: "color, grey, gradient, realistic, photo, smooth shading, blurry, messy",
-      image: imageBytes,
-      strength: 0.75, 
-      num_steps: 20,
-      guidance: 7.5
-    };
-
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${appState.apiToken}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(payload)
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`API Error ${response.status}: ${errorText}`);
-    }
-
-    // Cloudflare returns JSON with a base64 image
-    const data = await response.json();
-    
-    if (!data.success) {
-      throw new Error(JSON.stringify(data.errors));
-    }
-
-    const resultImg = new Image();
-    resultImg.onload = () => {
-      canvas.width = resultImg.width;
-      canvas.height = resultImg.height;
-      ctx.drawImage(resultImg, 0, 0);
-      loadingOverlay.style.display = 'none';
-      btnAI.disabled = false;
-    };
-    
-    // Handle the base64 response
-    let b64 = data.result.image;
-    if (!b64.startsWith('data:')) {
-      b64 = "data:image/png;base64," + b64;
-    }
-    resultImg.src = b64;
-
-  } catch (error) {
-    console.error(error);
-    alert("Something went wrong.\n\n" + error.message);
+  const resultImg = new Image();
+  resultImg.crossOrigin = "anonymous";
+  resultImg.onload = () => {
+    canvas.width = resultImg.width;
+    canvas.height = resultImg.height;
+    ctx.drawImage(resultImg, 0, 0);
     loadingOverlay.style.display = 'none';
-    btnAI.disabled = false;
-  }
+    btnFilter.disabled = false; // Allow them to threshold it further if they want
+  };
+  resultImg.onerror = () => {
+    alert("The free AI is a bit busy right now. Please try again in a few seconds.");
+    loadingOverlay.style.display = 'none';
+  };
+  resultImg.src = url;
 };
 </script>
 </body>
