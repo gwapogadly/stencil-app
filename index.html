@@ -18,7 +18,7 @@
   #header h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 1px; }
   #btnSettings { background: none; border: none; color: #eee; font-size: 20px; cursor: pointer; }
   
-  /* Top Toolbar (Moved to top so it can't be hidden by phone buttons) */
+  /* Top Toolbar */
   #toolbar { display: flex; gap: 10px; padding: 10px 15px; background: #1a1a1a; 
     border-bottom: 1px solid #333; justify-content: center; flex-shrink: 0; }
   #toolbar button { flex: 1; background: #2a2a2a; color: #eee; border: 1px solid #444; 
@@ -113,7 +113,6 @@ const btnAI = document.getElementById('btnAI');
 const settingsModal = document.getElementById('settingsModal');
 const loadingOverlay = document.getElementById('loadingOverlay');
 
-// --- Settings ---
 document.getElementById('btnSettings').onclick = () => {
   document.getElementById('cfAccountId').value = appState.accountId;
   document.getElementById('cfApiToken').value = appState.apiToken;
@@ -129,7 +128,6 @@ document.getElementById('btnSaveSettings').onclick = () => {
   settingsModal.style.display = 'none';
 };
 
-// --- Upload ---
 document.getElementById('btnUpload').onclick = () => document.getElementById('hiddenFile').click();
 document.getElementById('hiddenFile').onchange = (e) => {
   const file = e.target.files[0];
@@ -151,7 +149,6 @@ document.getElementById('hiddenFile').onchange = (e) => {
   img.src = URL.createObjectURL(file);
 };
 
-// --- AI ---
 btnAI.onclick = async () => {
   if (!appState.accountId || !appState.apiToken) {
     alert('Please go to Settings (⚙️) and enter your Cloudflare API keys first.');
@@ -171,7 +168,8 @@ btnAI.onclick = async () => {
     }
     const imageBytes = Array.from(bytes);
 
-    const url = `https://api.cloudflare.com/client/v4/accounts/${appState.accountId}/ai/run/@cf/runwayml/stable-diffusion-v1-5-img2img`;
+    // CORS proxy added right here to fix the "Failed to fetch" error
+    const url = `https://corsproxy.io/?https://api.cloudflare.com/client/v4/accounts/${appState.accountId}/ai/run/@cf/runwayml/stable-diffusion-v1-5-img2img`;
     
     const payload = {
       prompt: "professional black and white tattoo stencil, dotted shading, clean lines, white background, high contrast, crisp",
