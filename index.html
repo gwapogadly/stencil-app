@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#121212">
+<title>Stencil Studio</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: #121212; color: #eee;
+    font-family: system-ui, -apple-system, sans-serif; height: 100%; overflow: hidden; }
+  #app { display: flex; flex-direction: column; height: 100vh; }
+  #header { display: flex; justify-content: space-between; align-items: center; 
+    padding: 15px; background: #1a1a1a; border-bottom: 1px solid #333; }
+  #header h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: 1px; }
+  #btnSettings { background: none; border: none; color: #eee; font-size: 22px; cursor: pointer; }
+  #stage { flex: 1; display: flex; align-items: center; justify-content: center; 
+    background: #121212; position: relative; overflow: auto; }
+  #emptyState { text-align: center; color: #666; }
+  #emptyState button { margin-top: 20px; background: #4a7; color: #000; border: none; 
+    padding: 12px 24px; border-radius: 8px; font-weight: bold; font-size: 16px; }
+  #canvas { display: none; max-width: 100%; max-height: 100%; }
+  #hiddenFile { display: none; }
+  #toolbar { display: flex; gap: 10px; padding: 15px; background: #1a1a1a; 
+    border-top: 1px solid #333; justify-content: center; }
+  #toolbar button { flex: 1; background: #2a2a2a; color: #eee; border: 1px solid #444; 
+    border-radius: 8px; padding: 12px; font-size: 14px; font-weight: 500; cursor: pointer; }
+  #toolbar button:disabled { opacity: 0.5; cursor: not-allowed; }
+  
+  /* Loading Overlay */
+  #loadingOverlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; 
+    background: rgba(18,18,18,0.9); z-index: 50; flex-direction: column; 
+    align-items: center; justify-content: center; text-align: center; }
+  .spinner { border: 4px solid #333; border-top: 4px solid #4a7; border-radius: 50%; 
+    width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 15px; }
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+  /* Settings Modal */
+  #settingsModal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; 
+    background: rgba(0,0,0,0.8); z-index: 100; justify-content: center; align-items: center; padding: 20px; }
+  #settingsBox { background: #222; padding: 20px; border-radius: 12px; width: 100%; max-width: 400px; 
+    border: 1px solid #444; }
+  #settingsBox h2 { margin-top: 0; font-size: 18px; }
+  #settingsBox label { display: block; margin: 15px 0 5px; font-size: 13px; color: #aaa; }
+  #settingsBox input { width: 100%; background: #111; color: #eee; border: 1px solid #444; 
+    padding: 10px; border-radius: 6px; font-size: 14px; }
+  #settingsBox button { width: 100%; margin-top: 20px; background: #4a7; color: #000; 
+    border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="header">
+    <h1>STENCIL STUDIO</h1>
+    <button id="btnSettings">⚙️</button>
+  </div>
+
+  <div id="stage">
+    <div id="loadingOverlay">
+      <div class="spinner"></div>
+      <div id="loadingText" style="font-size: 14px; font-weight: bold; color: #4a7;">Generating AI Stencil...</div>
+      <div style="font-size: 12px; color: #888; margin-top: 5px;">This takes about 10-15 seconds.</div>
+    </div>
+
+    <div id="emptyState">
+      <div style="font-size: 40px; margin-bottom: 10px;">📷</div>
+      <div>Load a photo to generate a stencil</div>
+      <button id="btnUpload">Select Photo</button>
+      <input type="file" id="hiddenFile" accept="image/*">
+    </div>
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <div id="toolbar">
+    <button id="btnAI" disabled>✨ Generate AI Stencil</button>
+    <button id="btnEdit" disabled>🎨 Edit Tools (Soon)</button>
+  </div>
+</div>
+
+<div id="settingsModal">
+  <div id="settingsBox">
+    <h2>Cloudflare AI Settings</h2>
+    <p style="font-size: 12px; color: #888;">Your keys are saved locally on your phone.</p>
+    <label>Account ID</label>
+    <input type="text" id="cfAccountId" placeholder="Paste your Account ID here">
+    <label>API Token</label>
+    <input type="password" id="cfApiToken" placeholder="Paste your API Token here">
+    <button id="btnSaveSettings">Save Keys</button>
+    <button id="btnCloseSettings" style="background: #333; color: #eee; margin-top: 10px;">Cancel</button>
+  </div>
+</div>
+
+<script>
+const appState = {
+  imageLoaded: false,
+  accountId: localStorage.getItem('cf_account_id') || '',
+  apiToken: localStorage.getItem('cf_api_token') || ''
+};
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const emptyState = document.getElementById('emptyState');
+const btnAI = document.getElementById('btnAI');
+const settingsModal = document.getElementById('settingsModal');
+const loadingOverlay = document.getElementById('loadingOverlay');
+
+// --- Settings Logic ---
+document.getElementById('btnSettings').onclick = () => {
+  document.getElementById('cfAccountId').value = appState.accountId;
+  document.getElementById('cfApiToken').value = appState.apiToken;
+  settingsModal.style.display = 'flex';
+};
+document.getElementById('btnCloseSettings').onclick = () => settingsModal.style.display = 'none';
+document.getElementById('btnSaveSettings').onclick = () => {
+  appState.accountId = document.getElementById('cfAccountId').value.trim();
+  appState.apiToken = document.getElementById('cfApiToken').value.trim();
+  localStorage.setItem('cf_account_id', appState.accountId);
+  localStorage.setItem('cf_api_token', appState.apiToken);
+  alert('Keys saved successfully!');
+  settingsModal.style.display = 'none';
+};
+
+// --- File Upload Logic ---
+document.getElementById('btnUpload').onclick = () => document.getElementById('hiddenFile').click();
+document.getElementById('hiddenFile').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const maxDim = 512; // Keep image small for API speed
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    
+    emptyState.style.display = 'none';
+    canvas.style.display = 'block';
+    btnAI.disabled = false;
+    document.getElementById('btnEdit').disabled = false;
+    appState.imageLoaded = true;
+  };
+  img.src = URL.createObjectURL(file);
+};
+
+// --- AI Generation Logic ---
+btnAI.onclick = async () => {
+  if (!appState.accountId || !appState.apiToken) {
+    alert('Please go to Settings (⚙️) and enter your Cloudflare API keys first.');
+    return;
+  }
+
+  loadingOverlay.style.display = 'flex';
+  btnAI.disabled = true;
+
+  try {
+    // Convert canvas to byte array
+    const dataURL = canvas.toDataURL('image/jpeg', 0.9);
+    const base64 = dataURL.split(',')[1];
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const imageBytes = Array.from(bytes);
+
+    const url = `https://api.cloudflare.com/client/v4/accounts/${appState.accountId}/ai/run/@cf/runwayml/stable-diffusion-v1-5-img2img`;
+    
+    const payload = {
+      prompt: "professional black and white tattoo stencil, dotted shading, clean lines, white background, high contrast, crisp",
+      negative_prompt: "color, grey, gradient, realistic, photo, smooth shading, blurry, messy",
+      image: imageBytes,
+      strength: 0.75, 
+      num_steps: 20,
+      guidance: 7.5
+    };
+
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${appState.apiToken}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`API Error: ${response.status} - ${errorText}`);
+    }
+
+    const blob = await response.blob();
+    const resultUrl = URL.createObjectURL(blob);
+    
+    const resultImg = new Image();
+    resultImg.onload = () => {
+      canvas.width = resultImg.width;
+      canvas.height = resultImg.height;
+      ctx.drawImage(resultImg, 0, 0);
+      loadingOverlay.style.display = 'none';
+      btnAI.disabled = false;
+    };
+    resultImg.src = resultUrl;
+
+  } catch (error) {
+    console.error(error);
+    alert("Something went wrong.\n\n" + error.message);
+    loadingOverlay.style.display = 'none';
+    btnAI.disabled = false;
+  }
+};
+</script>
+</body>
+</html>
