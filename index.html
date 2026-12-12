@@ -9,20 +9,29 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; background: #121212; color: #eee;
     font-family: system-ui, -apple-system, sans-serif; height: 100%; overflow: hidden; }
-  #app { display: flex; flex-direction: column; height: 100vh; }
+  
+  /* FIXED LAYOUT: Using dvh so it fits perfectly on Android */
+  #app { display: flex; flex-direction: column; height: 100dvh; }
+  
   #header { display: flex; justify-content: space-between; align-items: center; 
-    padding: 15px; background: #1a1a1a; border-bottom: 1px solid #333; }
+    padding: 15px; background: #1a1a1a; border-bottom: 1px solid #333; flex-shrink: 0; }
   #header h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: 1px; }
   #btnSettings { background: none; border: none; color: #eee; font-size: 22px; cursor: pointer; }
+  
+  /* FIXED LAYOUT: min-height: 0 allows the image to scroll inside this box without pushing the buttons off */
   #stage { flex: 1; display: flex; align-items: center; justify-content: center; 
-    background: #121212; position: relative; overflow: auto; }
+    background: #121212; position: relative; overflow: auto; min-height: 0; }
+    
   #emptyState { text-align: center; color: #666; }
   #emptyState button { margin-top: 20px; background: #4a7; color: #000; border: none; 
     padding: 12px 24px; border-radius: 8px; font-weight: bold; font-size: 16px; }
-  #canvas { display: none; max-width: 100%; max-height: 100%; }
+  
+  #canvas { display: none; max-width: 100%; max-height: 100%; object-fit: contain; }
   #hiddenFile { display: none; }
+  
+  /* FIXED LAYOUT: flex-shrink: 0 keeps the buttons locked at the bottom */
   #toolbar { display: flex; gap: 10px; padding: 15px; background: #1a1a1a; 
-    border-top: 1px solid #333; justify-content: center; }
+    border-top: 1px solid #333; justify-content: center; flex-shrink: 0; z-index: 10; }
   #toolbar button { flex: 1; background: #2a2a2a; color: #eee; border: 1px solid #444; 
     border-radius: 8px; padding: 12px; font-size: 14px; font-weight: 500; cursor: pointer; }
   #toolbar button:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -105,7 +114,6 @@ const btnAI = document.getElementById('btnAI');
 const settingsModal = document.getElementById('settingsModal');
 const loadingOverlay = document.getElementById('loadingOverlay');
 
-// --- Settings Logic ---
 document.getElementById('btnSettings').onclick = () => {
   document.getElementById('cfAccountId').value = appState.accountId;
   document.getElementById('cfApiToken').value = appState.apiToken;
@@ -121,14 +129,13 @@ document.getElementById('btnSaveSettings').onclick = () => {
   settingsModal.style.display = 'none';
 };
 
-// --- File Upload Logic ---
 document.getElementById('btnUpload').onclick = () => document.getElementById('hiddenFile').click();
 document.getElementById('hiddenFile').onchange = (e) => {
   const file = e.target.files[0];
   if (!file) return;
   const img = new Image();
   img.onload = () => {
-    const maxDim = 512; // Keep image small for API speed
+    const maxDim = 512; 
     const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
@@ -143,7 +150,6 @@ document.getElementById('hiddenFile').onchange = (e) => {
   img.src = URL.createObjectURL(file);
 };
 
-// --- AI Generation Logic ---
 btnAI.onclick = async () => {
   if (!appState.accountId || !appState.apiToken) {
     alert('Please go to Settings (⚙️) and enter your Cloudflare API keys first.');
@@ -154,7 +160,6 @@ btnAI.onclick = async () => {
   btnAI.disabled = true;
 
   try {
-    // Convert canvas to byte array
     const dataURL = canvas.toDataURL('image/jpeg', 0.9);
     const base64 = dataURL.split(',')[1];
     const binary = atob(base64);
