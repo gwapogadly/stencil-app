@@ -4,39 +4,50 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#121212">
-<title>Stencil Studio</title>
+<title>Stencil Master</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; background: #121212; color: #eee; font-family: system-ui, -apple-system, sans-serif; height: 100vh; height: 100dvh; overflow: hidden; }
   #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   
+  /* Header */
   #header { display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; background: #1a1a1a; border-bottom: 1px solid #333; flex-shrink: 0; z-index: 20; }
   #header h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 1px; }
-  #btnCancel { background: #a44; border: 1px solid #c55; color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; display: none; }
+  .header-btns { display: flex; gap: 8px; }
+  .header-btns button { background: #333; border: 1px solid #555; color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+  #btnCancel { background: #a44; border-color: #c55; display: none; }
   
-  #stage { flex: 1; display: flex; align-items: center; justify-content: center; background: #000; position: relative; min-height: 0; padding: 10px; flex-direction: column; }
-  #canvas { display: none; max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid #333; background: #fff; }
+  /* Stage */
+  #stage { flex: 1; display: flex; align-items: center; justify-content: center; background: #000; position: relative; min-height: 0; padding: 10px; overflow: hidden; }
+  #canvas { display: none; max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid #333; background: #fff; touch-action: none; }
   #placeholder { color: #666; text-align: center; font-size: 14px; padding: 20px; }
   #hiddenFile { display: none; }
-  
-  #bottomPanel { background: #1a1a1a; border-top: 1px solid #333; padding: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); flex-shrink: 0; z-index: 20; display: flex; flex-direction: column; gap: 10px; }
-  
-  .filter-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; width: 100%; }
-  .filter-btn { background: #2a2a2a; border: 1px solid #444; color: #ccc; padding: 10px 2px; border-radius: 6px; font-size: 11px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .filter-btn.active { background: #f0a500; color: #000; border-color: #f0a500; }
-  
-  .sliders { display: flex; flex-direction: column; gap: 5px; margin-bottom: 5px; }
-  .control-row { display: flex; align-items: center; gap: 8px; }
-  .control-row label { font-size: 11px; color: #aaa; width: 75px; }
-  .control-row input[type=range] { flex: 1; height: 20px; }
-  
-  #btnUpload { background: #333; color: #fff; border: 1px solid #555; padding: 12px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 14px; }
-  #btnPrint { background: #f0a500; color: #000; border: none; padding: 12px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 14px; display: none; }
-  
+
+  /* Loading Overlay */
   #loadingOverlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(18,18,18,0.85); z-index: 50; flex-direction: column; align-items: center; justify-content: center; }
-  .spinner { border: 4px solid #333; border-top: 4px solid #f0a500; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 15px; }
+  .spinner { border: 4px solid #333; border-top: 4px solid #4a7; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 15px; }
   @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
+  /* Bottom Controls */
+  #bottomPanel { background: #1a1a1a; border-top: 1px solid #333; padding: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
+  
+  .style-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; }
+  .style-btn { background: #2a2a2a; border: 1px solid #444; color: #ccc; padding: 10px 2px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; text-align: center; }
+  .style-btn.active { background: #4a7; color: #000; border-color: #4a7; }
+  
+  .control-row { display: flex; align-items: center; gap: 8px; }
+  .control-row label { font-size: 11px; color: #aaa; width: 70px; }
+  .control-row input[type=range] { flex: 1; height: 20px; }
+
+  .tool-row { display: flex; gap: 8px; }
+  .tool-btn { flex: 1; background: #333; color: #fff; border: 1px solid #555; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 13px; cursor: pointer; text-align: center; }
+  .tool-btn.active { background: #f0a500; color: #000; border-color: #f0a500; }
+  .tool-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  
+  #btnPrint { background: #4a7; color: #000; border: none; }
+  #btnUpload { background: #333; color: #fff; }
+
+  /* Print Settings */
   @media print {
     body * { visibility: hidden; }
     #stage, #canvas { visibility: visible; position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; border: none; object-fit: contain; }
@@ -48,48 +59,48 @@
 
 <div id="app">
   <div id="header">
-    <h1>STENCIL STUDIO</h1>
-    <button id="btnCancel">✖ Close</button>
+    <h1>STENCIL MASTER</h1>
+    <div class="header-btns">
+      <button id="btnUndo" disabled>↩ Undo</button>
+      <button id="btnCancel">✖ Clear</button>
+    </div>
   </div>
   
   <div id="stage">
     <div id="loadingOverlay">
       <div class="spinner"></div>
-      <div style="font-size: 14px; font-weight: bold; color: #f0a500;">Processing...</div>
+      <div style="font-size: 14px; font-weight: bold; color: #4a7;">Processing Stencil...</div>
     </div>
     <div id="placeholder">
-      <div style="font-size: 40px; margin-bottom: 10px;">🖨️</div>
-      <div>Upload an image to apply filters and print.</div>
+      <div style="font-size: 40px; margin-bottom: 10px;">🎨</div>
+      <div>Upload an image to start.</div>
     </div>
     <canvas id="canvas"></canvas>
   </div>
   
   <div id="bottomPanel">
-    <div class="filter-grid">
-      <button class="filter-btn" data-filter="realistic">Realistic</button>
-      <button class="filter-btn" data-filter="original">Original</button>
-      <button class="filter-btn" data-filter="bw">B/W</button>
-      <button class="filter-btn" data-filter="dither">Dithering</button>
-      <button class="filter-btn" data-filter="line">Line</button>
-      <button class="filter-btn active" data-filter="contour">Contour</button>
-      <button class="filter-btn" data-filter="remove_shadow">Remove Shadow</button>
-      <button class="filter-btn" data-filter="lineart">Line Art</button>
-      <button class="filter-btn" data-filter="halftone">Halftone</button>
+    <div class="style-row">
+      <button class="style-btn active" data-style="classic">Classic</button>
+      <button class="style-btn" data-style="stipple">Stipple</button>
+      <button class="style-btn" data-style="crosshatch">Crosshatch</button>
+      <button class="style-btn" data-style="broken">Broken</button>
     </div>
     
-    <div class="sliders">
-      <div class="control-row">
-        <label>Threshold</label>
-        <input type="range" id="threshold" min="10" max="240" value="128">
-      </div>
-      <div class="control-row">
-        <label>Thickness</label>
-        <input type="range" id="lineWeight" min="1" max="4" value="1">
-      </div>
+    <div class="control-row">
+      <label>Line Weight</label>
+      <input type="range" id="lineWeight" min="1" max="5" value="2">
     </div>
     
-    <button id="btnUpload">📷 Upload Image</button>
-    <button id="btnPrint">🖨️ Print / Save as PDF</button>
+    <div class="control-row">
+      <label>Contrast</label>
+      <input type="range" id="contrast" min="10" max="220" value="110">
+    </div>
+    
+    <div class="tool-row">
+      <button id="btnEraser" class="tool-btn">🧽 Eraser</button>
+      <button id="btnUpload" class="tool-btn">📷 Upload</button>
+      <button id="btnPrint" class="tool-btn" style="display: none;">🖨️ Print PDF</button>
+    </div>
   </div>
   
   <input type="file" id="hiddenFile" accept="image/*">
@@ -102,14 +113,20 @@ const placeholder = document.getElementById('placeholder');
 const btnCancel = document.getElementById('btnCancel');
 const btnUpload = document.getElementById('btnUpload');
 const btnPrint = document.getElementById('btnPrint');
-const thresholdSlider = document.getElementById('threshold');
+const btnEraser = document.getElementById('btnEraser');
+const btnUndo = document.getElementById('btnUndo');
 const lineWeightSlider = document.getElementById('lineWeight');
+const contrastSlider = document.getElementById('contrast');
 const loadingOverlay = document.getElementById('loadingOverlay');
 
 let originalImageData = null;
-let currentFilter = 'contour'; // Defaulting to contour so it shows up immediately
+let currentStyle = 'classic';
+let isErasing = false;
+let isDrawing = false;
+let lastX = 0, lastY = 0;
+let history = []; // Undo stack
 
-// --- Upload & Reset ---
+// --- Load & Setup ---
 btnUpload.onclick = () => document.getElementById('hiddenFile').click();
 
 document.getElementById('hiddenFile').onchange = (e) => {
@@ -123,6 +140,7 @@ document.getElementById('hiddenFile').onchange = (e) => {
     btnUpload.style.display = 'none';
     btnPrint.style.display = 'block';
     
+    // Resize for mobile performance
     const maxDim = 1000;
     const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
     canvas.width = Math.round(img.width * scale);
@@ -131,7 +149,10 @@ document.getElementById('hiddenFile').onchange = (e) => {
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     
-    applyFilter();
+    history = []; // Reset history
+    btnUndo.disabled = true;
+    
+    applyStencil();
   };
   img.src = URL.createObjectURL(file);
 };
@@ -143,250 +164,224 @@ btnCancel.onclick = () => {
   btnCancel.style.display = 'none';
   btnUpload.style.display = 'block';
   btnPrint.style.display = 'none';
+  btnEraser.classList.remove('active');
+  isErasing = false;
+  history = [];
+  btnUndo.disabled = true;
 };
 
-// --- Filter Selection ---
-document.querySelectorAll('.filter-btn').forEach(btn => {
+// --- Style Selection ---
+document.querySelectorAll('.style-btn').forEach(btn => {
   btn.onclick = () => {
-    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    currentFilter = btn.dataset.filter;
-    applyFilter();
+    currentStyle = btn.dataset.style;
+    applyStencil();
   };
 });
 
-thresholdSlider.oninput = applyFilter;
-lineWeightSlider.oninput = applyFilter;
+// Debounce sliders so it doesn't crash the phone while sliding
+let debounceTimer;
+const handleSlider = () => {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(applyStencil, 100);
+};
+lineWeightSlider.oninput = handleSlider;
+contrastSlider.oninput = handleSlider;
 
-// --- Helper: Fast Box Blur (Approximation for speed) ---
-function boxBlur(srcData, w, h, radius) {
-  const tempData = new Uint8ClampedArray(srcData.length);
-  const outData = new Uint8ClampedArray(srcData.length);
-  
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let r = 0, g = 0, b = 0, count = 0;
-      for (let i = -radius; i <= radius; i++) {
-        const nx = Math.min(w - 1, Math.max(0, x + i));
-        const idx = (y * w + nx) * 4;
-        r += srcData[idx]; g += srcData[idx+1]; b += srcData[idx+2];
-        count++;
-      }
-      const idx = (y * w + x) * 4;
-      tempData[idx] = r / count; tempData[idx+1] = g / count; tempData[idx+2] = b / count; tempData[idx+3] = 255;
-    }
-  }
-  
-  for (let x = 0; x < w; x++) {
-    for (let y = 0; y < h; y++) {
-      let r = 0, g = 0, b = 0, count = 0;
-      for (let i = -radius; i <= radius; i++) {
-        const ny = Math.min(h - 1, Math.max(0, y + i));
-        const idx = (ny * w + x) * 4;
-        r += tempData[idx]; g += tempData[idx+1]; b += tempData[idx+2];
-        count++;
-      }
-      const idx = (y * w + x) * 4;
-      outData[idx] = r / count; outData[idx+1] = g / count; outData[idx+2] = b / count; outData[idx+3] = 255;
-    }
-  }
-  return outData;
-}
-
-// --- Helper: Morphological Dilation (Thickness) ---
-function dilate(mask, w, h, iterations) {
-  let current = new Uint8Array(mask);
-  const temp = new Uint8Array(w * h);
-  
-  for (let iter = 0; iter < iterations; iter++) {
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = y * w + x;
-        if (current[i] === 0) { // If black
-          temp[i] = 0;
-          if (x > 0) temp[i - 1] = 0;
-          if (x < w - 1) temp[i + 1] = 0;
-          if (y > 0) temp[i - w] = 0;
-          if (y < h - 1) temp[i + w] = 0;
-        }
-      }
-    }
-    current.set(temp);
-  }
-  return current;
-}
-
-// --- Main Filter Engine ---
-function applyFilter() {
+// --- Processing Engine ---
+function applyStencil() {
   if (!originalImageData) return;
   loadingOverlay.style.display = 'flex';
 
   setTimeout(() => {
     const w = canvas.width;
     const h = canvas.height;
-    const thresh = parseInt(thresholdSlider.value);
     const weight = parseInt(lineWeightSlider.value);
-    
+    const contrast = parseInt(contrastSlider.value);
     const srcData = originalImageData.data;
     
-    // 1. Grayscale Array
-    const gray = new Uint8ClampedArray(w * h);
+    // 1. Grayscale
+    const gray = new Float32Array(w * h);
     for (let i = 0; i < srcData.length; i += 4) {
       gray[i/4] = (srcData[i] * 0.299 + srcData[i+1] * 0.587 + srcData[i+2] * 0.114);
     }
 
-    const outImg = ctx.createImageData(w, h);
-    const out = outImg.data;
+    // 2. Blur (removes noise to create solid lines)
+    const blurRadius = 2; 
+    const blurred = boxBlur(gray, w, h, blurRadius);
 
-    // --- Original ---
-    if (currentFilter === 'original') {
-      ctx.putImageData(originalImageData, 0, 0);
-      loadingOverlay.style.display = 'none';
-      return;
-    }
-
-    // --- B/W ---
-    if (currentFilter === 'bw') {
-      for (let i = 0; i < gray.length; i++) {
-        const v = gray[i] < thresh ? 0 : 255;
-        const o = i * 4;
-        out[o] = out[o+1] = out[o+2] = v;
-        out[o+3] = 255;
-      }
-      ctx.putImageData(outImg, 0, 0);
-    } 
-    
-    // --- Dithering ---
-    else if (currentFilter === 'dither') {
-      const tempGray = new Float32Array(gray);
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const i = y * w + x;
-          const oldPixel = tempGray[i];
-          const newPixel = oldPixel < thresh ? 0 : 255;
-          const error = oldPixel - newPixel;
-          tempGray[i] = newPixel;
-          
-          if (x + 1 < w) tempGray[i + 1] += error * 7 / 16;
-          if (y + 1 < h) {
-            if (x > 0) tempGray[i + w - 1] += error * 3 / 16;
-            tempGray[i + w] += error * 5 / 16;
-            if (x + 1 < w) tempGray[i + w + 1] += error * 1 / 16;
-          }
-          const o = i * 4;
-          out[o] = out[o+1] = out[o+2] = newPixel;
-          out[o+3] = 255;
+    // 3. Edge Detection (Sobel)
+    const edges = new Uint8Array(w * h);
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x;
+        const gx = 
+          -1 * blurred[i - w - 1] + 1 * blurred[i - w + 1] +
+          -2 * blurred[i - 1]     + 2 * blurred[i + 1] +
+          -1 * blurred[i + w - 1] + 1 * blurred[i + w + 1];
+        const gy = 
+          -1 * blurred[i - w - 1] - 2 * blurred[i - w] - 1 * blurred[i - w + 1] +
+           1 * blurred[i + w - 1] + 2 * blurred[i + w] + 1 * blurred[i + w + 1];
+        
+        if (Math.sqrt(gx * gx + gy * gy) > 60) { 
+          edges[i] = 1; // Mark as edge
         }
       }
-      ctx.putImageData(outImg, 0, 0);
     }
 
-    // --- Halftone ---
-    else if (currentFilter === 'halftone') {
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#000';
-      const spacing = 5; 
-      for (let y = 0; y < h; y += spacing) {
-        for (let x = 0; x < w; x += spacing) {
-          const i = Math.min(y + Math.floor(spacing/2), h-1) * w + Math.min(x + Math.floor(spacing/2), w-1);
-          const brightness = gray[i];
-          if (brightness < thresh) {
-            const radius = ((thresh - brightness) / thresh) * (spacing / 1.5);
-            ctx.beginPath();
-            ctx.arc(x + spacing/2, y + spacing/2, radius, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-      }
-      loadingOverlay.style.display = 'none';
-      return;
-    }
-
-    // --- Realistic ---
-    else if (currentFilter === 'realistic') {
-      const blurred = boxBlur(srcData, w, h, 2);
-      for (let i = 0; i < srcData.length; i += 4) {
-        const g = (blurred[i] * 0.299 + blurred[i+1] * 0.587 + blurred[i+2] * 0.114);
-        const v = g < thresh ? 0 : 255;
-        out[i] = out[i+1] = out[i+2] = v;
-        out[i+3] = 255;
-      }
-      ctx.putImageData(outImg, 0, 0);
-    }
-
-    // --- Remove Shadow ---
-    else if (currentFilter === 'remove_shadow') {
-      const blurred = boxBlur(srcData, w, h, 15); 
-      for (let i = 0; i < srcData.length; i += 4) {
-        const r = Math.min(255, (srcData[i] / (blurred[i] + 1)) * 255);
-        const g = Math.min(255, (srcData[i+1] / (blurred[i+1] + 1)) * 255);
-        const b = Math.min(255, (srcData[i+2] / (blurred[i+2] + 1)) * 255);
-        const grayVal = (r * 0.299 + g * 0.587 + b * 0.114);
-        const v = grayVal < thresh ? 0 : 255;
-        out[i] = out[i+1] = out[i+2] = v;
-        out[i+3] = 255;
-      }
-      ctx.putImageData(outImg, 0, 0);
-    }
-
-    // --- Line, Contour, Line Art (Sobel Edge Detection) ---
-    else if (currentFilter === 'line' || currentFilter === 'contour' || currentFilter === 'lineart') {
-      // 1. Blur to remove noise (different amounts for different filters)
-      let blurRadius = 1;
-      if (currentFilter === 'contour') blurRadius = 2; 
-      if (currentFilter === 'lineart') blurRadius = 3; 
-      
-      const blurred = boxBlur(srcData, w, h, blurRadius);
-      const blurGray = new Uint8ClampedArray(w * h);
-      for (let i = 0; i < blurred.length; i += 4) {
-        blurGray[i/4] = (blurred[i] * 0.299 + blurred[i+1] * 0.587 + blurred[i+2] * 0.114);
-      }
-
-      const mask = new Uint8Array(w * h);
-      
-      // 2. Sobel Operator
+    // 4. Thicken Edges (Dilation)
+    let thickEdges = new Uint8Array(edges);
+    for (let iter = 1; iter < weight; iter++) {
+      const temp = new Uint8Array(thickEdges);
       for (let y = 1; y < h - 1; y++) {
         for (let x = 1; x < w - 1; x++) {
           const i = y * w + x;
-          const gx = 
-            -1 * blurGray[i - w - 1] + 1 * blurGray[i - w + 1] +
-            -2 * blurGray[i - 1]     + 2 * blurGray[i + 1] +
-            -1 * blurGray[i + w - 1] + 1 * blurGray[i + w + 1];
-          const gy = 
-            -1 * blurGray[i - w - 1] - 2 * blurGray[i - w] - 1 * blurGray[i - w + 1] +
-             1 * blurGray[i + w - 1] + 2 * blurGray[i + w] + 1 * blurGray[i + w + 1];
-          
-          const mag = Math.sqrt(gx * gx + gy * gy);
-          
-          // 3. Apply threshold logic
-          let cutoff = thresh;
-          if (currentFilter === 'contour') cutoff = thresh * 1.2; // Contour is slightly stricter than lineart
-          if (currentFilter === 'line') cutoff = thresh * 1.5;    // Line is very strict (clean)
-
-          mask[i] = mag > cutoff ? 0 : 255;
+          if (thickEdges[i] === 0) {
+            if (thickEdges[i-1] || thickEdges[i+1] || thickEdges[i-w] || thickEdges[i+w]) {
+              temp[i] = 1;
+            }
+          }
         }
       }
-      
-      // 4. Thicken if needed
-      let finalMask = mask;
-      if (weight > 1) {
-        finalMask = dilate(mask, w, h, weight - 1);
-      }
-
-      // 5. Output to canvas
-      for (let i = 0; i < finalMask.length; i++) {
-        const o = i * 4;
-        out[o] = out[o+1] = out[o+2] = finalMask[i];
-        out[o+3] = 255;
-      }
-      ctx.putImageData(outImg, 0, 0);
+      thickEdges = temp;
     }
 
+    // 5. Shading Patterns
+    const bayer = [
+      [ 0, 32,  8, 40,  2, 34, 10, 42],
+      [48, 16, 56, 24, 50, 18, 58, 26],
+      [12, 44,  4, 36, 14, 46,  6, 38],
+      [60, 28, 52, 20, 62, 30, 54, 22],
+      [ 3, 35, 11, 43,  1, 33,  9, 41],
+      [51, 19, 59, 27, 49, 17, 57, 25],
+      [15, 47,  7, 39, 13, 45,  5, 37],
+      [63, 31, 55, 23, 61, 29, 53, 21]
+    ];
+
+    const outImg = ctx.createImageData(w, h);
+    const out = outImg.data;
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        const o = i * 4;
+        let finalColor = 255; // White background
+
+        if (thickEdges[i] === 1) {
+          finalColor = 0; // Solid black outline
+        } else {
+          // Shadow Logic
+          const val = blurred[i];
+          if (val < contrast) {
+            if (currentStyle === 'classic') {
+              finalColor = 0; // Solid black fill
+            } else if (currentStyle === 'stipple') {
+              const matrixVal = (bayer[y % 8][x % 8] / 64) * 255;
+              if (val < matrixVal) finalColor = 0;
+            } else if (currentStyle === 'crosshatch') {
+              if ((x + y) % 6 === 0 || (x - y) % 6 === 0) finalColor = 0;
+            } else if (currentStyle === 'broken') {
+              // Dashed pattern
+              if ((x + y) % 8 < 3) finalColor = 0;
+            }
+          }
+        }
+
+        out[o] = out[o+1] = out[o+2] = finalColor;
+        out[o+3] = 255;
+      }
+    }
+
+    ctx.putImageData(outImg, 0, 0);
     loadingOverlay.style.display = 'none';
   }, 50);
 }
 
+// Fast Box Blur
+function boxBlur(src, w, h, r) {
+  const temp = new Float32Array(w * h);
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let sum = 0, count = 0;
+      for (let i = -r; i <= r; i++) {
+        const nx = Math.min(w - 1, Math.max(0, x + i));
+        sum += src[y * w + nx]; count++;
+      }
+      temp[y * w + x] = sum / count;
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) {
+      let sum = 0, count = 0;
+      for (let i = -r; i <= r; i++) {
+        const ny = Math.min(h - 1, Math.max(0, y + i));
+        sum += temp[ny * w + x]; count++;
+      }
+      out[y * w + x] = sum / count;
+    }
+  }
+  return out;
+}
+
+// --- Manual Cleanup (Eraser) ---
+btnEraser.onclick = () => {
+  isErasing = !isErasing;
+  btnEraser.classList.toggle('active');
+  canvas.style.cursor = isErasing ? 'crosshair' : 'default';
+};
+
+function saveHistory() {
+  if (history.length > 10) history.shift(); // Limit memory usage
+  history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+  btnUndo.disabled = false;
+}
+
+btnUndo.onclick = () => {
+  if (history.length > 0) {
+    const prevState = history.pop();
+    ctx.putImageData(prevState, 0, 0);
+    if (history.length === 0) btnUndo.disabled = true;
+  }
+};
+
+// Eraser drawing logic
+canvas.addEventListener('pointerdown', (e) => {
+  if (!isErasing) return;
+  saveHistory();
+  isDrawing = true;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  lastX = (e.clientX - rect.left) * scaleX;
+  lastY = (e.clientY - rect.top) * scaleY;
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!isDrawing || !isErasing) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const currentX = (e.clientX - rect.left) * scaleX;
+  const currentY = (e.clientY - rect.top) * scaleY;
+  
+  ctx.beginPath();
+  ctx.moveTo(lastX, lastY);
+  ctx.lineTo(currentX, currentY);
+  ctx.strokeStyle = '#ffffff'; // Erase to white
+  ctx.lineWidth = 20; // Eraser size
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  
+  lastX = currentX;
+  lastY = currentY;
+});
+
+canvas.addEventListener('pointerup', () => { isDrawing = false; });
+canvas.addEventListener('pointercancel', () => { isDrawing = false; });
+
+// --- Print PDF ---
 btnPrint.onclick = () => {
   window.print();
 };
