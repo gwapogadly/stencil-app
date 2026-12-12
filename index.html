@@ -12,13 +12,11 @@
   
   #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   
-  /* Header */
   #header { display: flex; justify-content: space-between; align-items: center; 
     padding: 10px 15px; background: #1a1a1a; border-bottom: 1px solid #333; flex-shrink: 0; }
   #header h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 1px; }
   #btnSettings { background: none; border: none; color: #eee; font-size: 20px; cursor: pointer; }
   
-  /* Top Toolbar */
   #toolbar { display: flex; gap: 10px; padding: 10px 15px; background: #1a1a1a; 
     border-bottom: 1px solid #333; justify-content: center; flex-shrink: 0; }
   #toolbar button { flex: 1; background: #2a2a2a; color: #eee; border: 1px solid #444; 
@@ -26,7 +24,6 @@
   #toolbar button:disabled { opacity: 0.5; cursor: not-allowed; }
   #btnAI { background: #4a7 !important; color: #000 !important; border: none !important; }
 
-  /* Image Area */
   #stage { flex: 1; display: flex; align-items: center; justify-content: center; 
     background: #121212; position: relative; overflow: auto; min-height: 0; padding: 10px; }
   #emptyState { text-align: center; color: #666; }
@@ -35,7 +32,6 @@
   #canvas { display: none; max-width: 100%; max-height: 100%; object-fit: contain; }
   #hiddenFile { display: none; }
 
-  /* Loading Overlay */
   #loadingOverlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; 
     background: rgba(18,18,18,0.9); z-index: 50; flex-direction: column; 
     align-items: center; justify-content: center; text-align: center; }
@@ -43,7 +39,6 @@
     width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 15px; }
   @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-  /* Settings Modal */
   #settingsModal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; 
     background: rgba(0,0,0,0.8); z-index: 100; justify-content: center; align-items: center; padding: 20px; }
   #settingsBox { background: #222; padding: 20px; border-radius: 12px; width: 100%; max-width: 400px; 
@@ -134,7 +129,8 @@ document.getElementById('hiddenFile').onchange = (e) => {
   if (!file) return;
   const img = new Image();
   img.onload = () => {
-    const maxDim = 512; 
+    // REDUCED SIZE: Shrunk to 256px to ensure proxy accepts the file
+    const maxDim = 256; 
     const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
@@ -159,7 +155,7 @@ btnAI.onclick = async () => {
   btnAI.disabled = true;
 
   try {
-    const dataURL = canvas.toDataURL('image/jpeg', 0.9);
+    const dataURL = canvas.toDataURL('image/jpeg', 0.8);
     const base64 = dataURL.split(',')[1];
     const binary = atob(base64);
     const bytes = new Uint8Array(binary.length);
@@ -168,8 +164,9 @@ btnAI.onclick = async () => {
     }
     const imageBytes = Array.from(bytes);
 
-    // CORS proxy added right here to fix the "Failed to fetch" error
-    const url = `https://corsproxy.io/?https://api.cloudflare.com/client/v4/accounts/${appState.accountId}/ai/run/@cf/runwayml/stable-diffusion-v1-5-img2img`;
+    // SWAPPED PROXY: Using AllOrigins instead of corsproxy.io
+    const targetUrl = `https://api.cloudflare.com/client/v4/accounts/${appState.accountId}/ai/run/@cf/runwayml/stable-diffusion-v1-5-img2img`;
+    const url = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
     
     const payload = {
       prompt: "professional black and white tattoo stencil, dotted shading, clean lines, white background, high contrast, crisp",
