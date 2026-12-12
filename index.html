@@ -70,8 +70,6 @@
     
     <button id="btnAIGenerate">✨ Generate Clean Stencil</button>
     <button id="btnSave">💾 Save Image to Phone</button>
-    
-    <!-- THE SETTINGS BUTTON IS NOW HUGE AND AT THE BOTTOM -->
     <button id="btnSettings">⚙️ Enter API Key Here</button>
   </div>
   
@@ -104,7 +102,6 @@ const settingsModal = document.getElementById('settingsModal');
 let uploadedImageBlob = null;
 let apiKey = localStorage.getItem('agnes_api_key') || '';
 
-// Highlight the settings button red if there is no key saved
 if (!apiKey) {
   document.getElementById('btnSettings').style.background = '#a44';
   document.getElementById('btnSettings').style.border = '1px solid #c55';
@@ -188,7 +185,7 @@ btnAIGenerate.onclick = async () => {
     const base64Image = tempCanvas.toDataURL('image/jpeg', 0.8);
     const userPrompt = document.getElementById('aiPrompt').value.trim();
 
-    const response = await fetch('https://api.agnes-ai.com/v1/images/generations', {
+    const response = await fetch('https://apihub.agnes-ai.com/v1/images/generations', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiKey}`,
@@ -197,10 +194,11 @@ btnAIGenerate.onclick = async () => {
       body: JSON.stringify({
         model: 'agnes-image-2.1-flash',
         prompt: userPrompt,
-        image: base64Image,
-        n: 1,
         size: '1024x1024',
-        response_format: 'url'
+        extra_body: {
+          image: [base64Image],
+          response_format: 'url'
+        }
       })
     });
 
