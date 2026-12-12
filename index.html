@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#121212">
 <title>Stencil Studio</title>
 <style>
@@ -12,41 +12,42 @@
   
   #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   
+  /* Header */
   #header { display: flex; justify-content: space-between; align-items: center; 
-    padding: 10px 15px; background: #1a1a1a; border-bottom: 1px solid #333; flex-shrink: 0; }
+    padding: 12px 15px; background: #1a1a1a; border-bottom: 1px solid #333; flex-shrink: 0; }
   #header h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 1px; }
-  #header button { background: #2a2a2a; border: 1px solid #444; color: #fff; padding: 5px 10px; border-radius: 5px; font-size: 12px; }
+  #header button { background: #333; border: 1px solid #555; color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 12px; }
   
   /* Top Toolbar */
-  #toolbar { display: flex; gap: 10px; padding: 10px 15px; background: #1a1a1a; 
+  #toolbar { display: flex; gap: 8px; padding: 10px 15px; background: #1a1a1a; 
     border-bottom: 1px solid #333; justify-content: center; flex-shrink: 0; flex-wrap: wrap; }
   #toolbar button { flex: 1; background: #2a2a2a; color: #eee; border: 1px solid #444; 
-    border-radius: 8px; padding: 10px; font-size: 13px; font-weight: bold; cursor: pointer; min-width: 100px; }
+    border-radius: 8px; padding: 12px; font-size: 14px; font-weight: bold; cursor: pointer; }
   #toolbar button:disabled { opacity: 0.5; cursor: not-allowed; }
   #btnFilter { background: #4a7 !important; color: #000 !important; border: none !important; }
   #btnDownload { background: #47a !important; color: #fff !important; border: none !important; }
 
   /* Image Area */
   #stage { flex: 1; display: flex; align-items: center; justify-content: center; 
-    background: #121212; position: relative; overflow: auto; min-height: 0; padding: 10px; flex-direction: column; gap: 10px; }
+    background: #000; position: relative; overflow: auto; min-height: 0; padding: 10px; flex-direction: column; }
   #emptyState { text-align: center; color: #666; width: 100%; max-width: 400px; }
   #emptyState button { margin-top: 20px; background: #4a7; color: #000; border: none; 
-    padding: 12px 24px; border-radius: 8px; font-weight: bold; font-size: 16px; }
+    padding: 14px 24px; border-radius: 8px; font-weight: bold; font-size: 16px; width: 100%; }
   #canvas { display: none; max-width: 100%; max-height: 100%; object-fit: contain; border: 1px solid #333; }
   #hiddenFile { display: none; }
 
   /* AI Text Input */
   #aiPromptBox { display: none; width: 100%; margin-top: 20px; }
-  #aiPrompt { width: 100%; padding: 12px; background: #222; border: 1px solid #444; color: #fff; border-radius: 8px; font-size: 14px; margin-bottom: 8px; }
+  #aiPrompt { width: 100%; padding: 14px; background: #222; border: 1px solid #444; color: #fff; border-radius: 8px; font-size: 15px; margin-bottom: 10px; }
 
-  /* Bottom Controls (Sliders & Styles) */
-  #controls { display: none; background: #1a1a1a; border-top: 1px solid #333; padding: 10px; flex-shrink: 0; flex-direction: column; gap: 10px; max-height: 40vh; overflow-y: auto; }
+  /* Bottom Controls - Mobile Safe */
+  #controls { display: none; background: #1a1a1a; border-top: 1px solid #333; padding: 15px; padding-bottom: calc(20px + env(safe-area-inset-bottom)); flex-shrink: 0; flex-direction: column; gap: 15px; max-height: 45vh; overflow-y: auto; }
   .control-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
-  .control-row label { font-size: 12px; color: #aaa; width: 80px; }
-  .control-row input[type=range] { flex: 1; }
+  .control-row label { font-size: 13px; color: #aaa; width: 85px; font-weight: 500; }
+  .control-row input[type=range] { flex: 1; height: 30px; }
   
-  .style-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .style-btn { background: #222; border: 1px solid #444; color: #ccc; padding: 8px; border-radius: 6px; font-size: 12px; }
+  .style-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .style-btn { background: #222; border: 1px solid #444; color: #ccc; padding: 12px 8px; border-radius: 8px; font-size: 13px; font-weight: 500;}
   .style-btn.active { background: #4a7; color: #000; border-color: #4a7; font-weight: bold; }
 
   #loadingOverlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; 
@@ -66,8 +67,8 @@
   </div>
 
   <div id="toolbar">
-    <button id="btnUpload">📷 Load Photo</button>
-    <button id="btnFilter" disabled>⚡ Apply Style</button>
+    <button id="btnUpload">📷 Load</button>
+    <button id="btnFilter" disabled>⚡ Apply</button>
     <button id="btnDownload" disabled>💾 Save</button>
   </div>
 
@@ -82,11 +83,11 @@
       <div>Upload a photo to turn it into a stencil.</div>
       <button id="btnUpload2">Select Photo</button>
       
-      <div style="margin: 30px 0; text-align: center; color: #666;">- OR -</div>
+      <div style="margin: 25px 0; text-align: center; color: #666; font-size: 14px;">- OR -</div>
 
       <div id="aiPromptBox">
         <input type="text" id="aiPrompt" placeholder="e.g. A skull with a crown of thorns">
-        <button id="btnAIGenerate" style="background:#a74; color:#fff; border:none; padding:12px; border-radius:8px; width:100%; font-weight:bold; cursor:pointer;">✨ Generate AI Text to Tattoo</button>
+        <button id="btnAIGenerate" style="background:#a74; color:#fff; border:none; padding:14px; border-radius:8px; width:100%; font-weight:bold; font-size:15px;">✨ Generate AI Stencil</button>
       </div>
     </div>
     
@@ -96,30 +97,21 @@
 
   <!-- Bottom Controls -->
   <div id="controls">
-    <div class="control-row">
-      <label>Style</label>
-      <div class="style-grid" style="flex:1;">
-        <button class="style-btn active" data-style="classic">Classic</button>
-        <button class="style-btn" data-style="stipple">Stipple</button>
-        <button class="style-btn" data-style="crosshatch">Crosshatch</button>
-        <button class="style-btn" data-style="broken">Broken Lines</button>
-      </div>
+    <div class="style-grid">
+      <button class="style-btn active" data-style="classic">Clean Linework</button>
+      <button class="style-btn" data-style="stipple">Stipple Shading</button>
+      <button class="style-btn" data-style="broken">Broken Lines</button>
+      <button class="style-btn" data-style="threshold">Pure Black & White</button>
     </div>
     
     <div class="control-row">
-      <label>Threshold</label>
+      <label>Shadow Threshold</label>
       <input type="range" id="threshold" min="10" max="240" value="128">
-    </div>
-
-    <div class="control-row">
-      <label>Line Weight</label>
-      <input type="range" id="lineWeight" min="1" max="4" value="1">
     </div>
   </div>
 </div>
 
 <script>
-// Show the prompt box by default
 document.getElementById('aiPromptBox').style.display = 'block';
 
 let originalImage = null;
@@ -127,17 +119,15 @@ let currentStyle = 'classic';
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
 
-// --- Reset App ---
 document.getElementById('btnReset').onclick = () => {
   originalImage = null;
-  emptyState.style.display = 'block';
+  document.getElementById('emptyState').style.display = 'block';
   canvas.style.display = 'none';
   document.getElementById('controls').style.display = 'none';
   btnFilter.disabled = true;
   document.getElementById('btnDownload').disabled = true;
 };
 
-// --- Load Local Photo ---
 document.getElementById('btnUpload').onclick = () => document.getElementById('hiddenFile').click();
 document.getElementById('btnUpload2').onclick = () => document.getElementById('hiddenFile').click();
 
@@ -152,11 +142,9 @@ document.getElementById('hiddenFile').onchange = (e) => {
     canvas.height = Math.round(img.height * scale);
     
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    
-    // Save original for slider adjustments
     originalImage = ctx.getImageData(0, 0, canvas.width, canvas.height);
     
-    emptyState.style.display = 'none';
+    document.getElementById('emptyState').style.display = 'none';
     canvas.style.display = 'block';
     document.getElementById('controls').style.display = 'flex';
     btnFilter.disabled = false;
@@ -167,17 +155,16 @@ document.getElementById('hiddenFile').onchange = (e) => {
   img.src = URL.createObjectURL(file);
 };
 
-// --- AI Text Generation ---
 document.getElementById('btnAIGenerate').onclick = () => {
   const prompt = document.getElementById('aiPrompt').value.trim();
-  if (!prompt) return alert("Type something first!");
+  if (!prompt) return alert("Type a prompt first!");
 
-  emptyState.style.display = 'none';
+  document.getElementById('emptyState').style.display = 'none';
   canvas.style.display = 'block';
   loadingOverlay.style.display = 'flex';
   loadingText.innerText = "Generating AI Stencil...";
 
-  const enhancedPrompt = `${prompt}, professional black and white tattoo stencil, dotted shading, clean lines, white background, high contrast`;
+  const enhancedPrompt = `${prompt}, professional black and white tattoo stencil, clean bold lines, high contrast, pure white background, no shading`;
   const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(enhancedPrompt)}?width=600&height=800&nologo=true`;
 
   const resultImg = new Image();
@@ -187,9 +174,7 @@ document.getElementById('btnAIGenerate').onclick = () => {
     canvas.height = resultImg.height;
     ctx.drawImage(resultImg, 0, 0);
     
-    // Save AI result as original
     originalImage = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    
     loadingOverlay.style.display = 'none';
     document.getElementById('controls').style.display = 'flex';
     btnFilter.disabled = false;
@@ -199,7 +184,6 @@ document.getElementById('btnAIGenerate').onclick = () => {
   resultImg.src = url;
 };
 
-// --- Style Buttons ---
 document.querySelectorAll('.style-btn').forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
@@ -209,119 +193,86 @@ document.querySelectorAll('.style-btn').forEach(btn => {
   };
 });
 
-// --- Sliders ---
 document.getElementById('threshold').oninput = applyStyle;
-document.getElementById('lineWeight').oninput = applyStyle;
 document.getElementById('btnFilter').onclick = applyStyle;
 
-// --- The Stencil Engine (Canvas Math) ---
+// --- BAYER MATRIX (For clean stipple patterns) ---
+const bayerMatrix = [
+  [ 0, 32,  8, 40,  2, 34, 10, 42],
+  [48, 16, 56, 24, 50, 18, 58, 26],
+  [12, 44,  4, 36, 14, 46,  6, 38],
+  [60, 28, 52, 20, 62, 30, 54, 22],
+  [ 3, 35, 11, 43,  1, 33,  9, 41],
+  [51, 19, 59, 27, 49, 17, 57, 25],
+  [15, 47,  7, 39, 13, 45,  5, 37],
+  [63, 31, 55, 23, 61, 29, 53, 21]
+];
+
+// --- CLEAN TATTOO STENCIL ENGINE ---
 function applyStyle() {
   if (!originalImage) return;
 
-  const thresh = parseInt(document.getElementById('threshold').value);
-  const weight = parseInt(document.getElementById('lineWeight').value);
-  
+  const threshold = parseInt(document.getElementById('threshold').value);
   const w = canvas.width;
   const h = canvas.height;
+  const data = originalImage.data;
   
-  // Create a temp canvas to process pixels without destroying original
-  const tempCanvas = document.createElement('canvas');
-  tempCanvas.width = w; tempCanvas.height = h;
-  const tempCtx = tempCanvas.getContext('2d');
-  const imgData = new ImageData(new Uint8ClampedArray(originalImage.data), w, h);
-  const data = imgData.data;
+  const imgData = ctx.createImageData(w, h);
+  const out = imgData.data;
 
-  // Clear main canvas
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, w, h);
-
-  if (currentStyle === 'classic') {
-    for (let i = 0; i < data.length; i += 4) {
+  // Pre-calculate contrast/saturation adjustments
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      
+      // 1. Get Grayscale
       const gray = 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
-      const val = gray < thresh ? 0 : 255;
-      data[i] = data[i+1] = data[i+2] = val;
-      data[i+3] = 255;
-    }
-    tempCtx.putImageData(imgData, 0, 0);
-    ctx.drawImage(tempCanvas, 0, 0);
-    
-    // Thicken lines if weight > 1
-    if (weight > 1) {
-      for(let i=1; i<weight; i++) {
-        ctx.drawImage(tempCanvas, i, 0);
-        ctx.drawImage(tempCanvas, -i, 0);
-        ctx.drawImage(tempCanvas, 0, i);
-        ctx.drawImage(tempCanvas, 0, -i);
+      
+      let finalColor = 255; // Default white
+
+      if (currentStyle === 'threshold') {
+        // Hard Black & White
+        finalColor = gray < threshold ? 0 : 255;
+      } 
+      else if (currentStyle === 'classic') {
+        // Clean Linework: Solid lines for darks, pure white for everything else
+        // We make the "dark" cutoff a bit stricter to keep outlines clean
+        finalColor = gray < (threshold * 0.8) ? 0 : 255;
       }
-    }
-  } 
-  else if (currentStyle === 'stipple') {
-    ctx.fillStyle = '#000';
-    for (let y = 0; y < h; y += 3) {
-      for (let x = 0; x < w; x += 3) {
-        const i = (y * w + x) * 4;
-        const gray = 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
-        if (gray < thresh) {
-          const prob = (thresh - gray) / thresh;
-          if (Math.random() < prob * 0.8) {
-            ctx.beginPath();
-            ctx.arc(x, y, weight * 0.5, 0, Math.PI * 2);
-            ctx.fill();
-          }
+      else if (currentStyle === 'stipple') {
+        // Solid lines for the darkest parts (outlines)
+        if (gray < (threshold * 0.6)) {
+          finalColor = 0;
+        } 
+        // Dotted shading for the mid-tones
+        else if (gray < threshold) {
+          const matrixVal = (bayerMatrix[y % 8][x % 8] / 64) * 255;
+          finalColor = gray < matrixVal ? 0 : 255;
         }
       }
-    }
-  }
-  else if (currentStyle === 'crosshatch') {
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = weight;
-    const step = 6;
-    
-    // Draw diagonal lines based on threshold
-    for (let d = -h; d < w; d += step) {
-      ctx.beginPath();
-      let isDrawing = false;
-      for (let y = 0; y < h; y++) {
-        const x = d + y;
-        if (x >= 0 && x < w) {
-          const i = (y * w + x) * 4;
-          const gray = 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
-          if (gray < thresh) {
-            if (!isDrawing) { ctx.moveTo(x, y); isDrawing = true; }
-            else { ctx.lineTo(x, y); }
-          } else {
-            isDrawing = false;
-          }
+      else if (currentStyle === 'broken') {
+        // Solid lines for outlines
+        if (gray < (threshold * 0.6)) {
+          finalColor = 0;
+        } 
+        // Broken dashed lines for the mid-tones
+        else if (gray < threshold) {
+           // Horizontal dashed pattern
+           if (y % 4 === 0 || y % 4 === 1) {
+             finalColor = 0;
+           }
         }
       }
-      ctx.stroke();
+
+      // Write pixel
+      out[i] = out[i+1] = out[i+2] = finalColor;
+      out[i+3] = 255;
     }
   }
-  else if (currentStyle === 'broken') {
-    for (let i = 0; i < data.length; i += 4) {
-      const gray = 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
-      const val = gray < thresh ? 0 : 255;
-      data[i] = data[i+1] = data[i+2] = val;
-      data[i+3] = 255;
-    }
-    tempCtx.putImageData(imgData, 0, 0);
-    ctx.drawImage(tempCanvas, 0, 0);
-    
-    // Apply a mask to make lines broken/dotted
-    ctx.fillStyle = '#fff';
-    for (let y = 0; y < h; y += 2) {
-      ctx.fillRect(0, y, w, 1);
-    }
-    // Add some noise to make it look like "dotted" guides
-    ctx.globalCompositeOperation = 'destination-out';
-    for(let i=0; i<w*h/20; i++) {
-        ctx.fillRect(Math.random()*w, Math.random()*h, 2, 2);
-    }
-    ctx.globalCompositeOperation = 'source-over';
-  }
+
+  ctx.putImageData(imgData, 0, 0);
 }
 
-// --- Download ---
 document.getElementById('btnDownload').onclick = () => {
   const link = document.createElement('a');
   link.download = `stencil-${Date.now()}.png`;
