@@ -26,18 +26,10 @@
   
   #btnAIGenerate { background: #4a7; color: #000; border: none; padding: 14px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 15px; cursor: pointer; }
   #btnSave { background: #47a; color: #fff; border: none; padding: 14px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 15px; cursor: pointer; display: none; }
-  #btnSettings { background: #444; color: #fff; border: 1px solid #666; padding: 10px; border-radius: 8px; width: 100%; margin-top: 10px; font-weight: bold; font-size: 13px; cursor: pointer; }
   
   #loadingOverlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(18,18,18,0.95); z-index: 50; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
   .spinner { border: 4px solid #333; border-top: 4px solid #4a7; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 15px; }
   @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-  
-  #settingsModal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 100; justify-content: center; align-items: center; padding: 20px; }
-  #settingsBox { background: #222; padding: 20px; border-radius: 12px; width: 100%; max-width: 400px; border: 1px solid #444; }
-  #settingsBox h2 { margin-top: 0; font-size: 18px; }
-  #settingsBox label { display: block; margin: 15px 0 5px; font-size: 13px; color: #aaa; }
-  #settingsBox input { width: 100%; background: #111; color: #eee; border: 1px solid #444; padding: 10px; border-radius: 6px; font-size: 14px; }
-  #settingsBox button { width: 100%; margin-top: 20px; background: #4a7; color: #000; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -50,7 +42,7 @@
   <div id="stage">
     <div id="loadingOverlay">
       <div class="spinner"></div>
-      <div id="loadingText" style="font-size: 14px; font-weight: bold; color: #4a7;">Processing with Agnes AI...</div>
+      <div id="loadingText" style="font-size: 14px; font-weight: bold; color: #4a7;">Processing...</div>
       <div id="subText" style="font-size: 12px; color:#888; margin-top:5px;">This may take 10-20 seconds</div>
     </div>
     
@@ -70,21 +62,9 @@
     
     <button id="btnAIGenerate">✨ Generate Clean Stencil</button>
     <button id="btnSave">💾 Save Image to Phone</button>
-    <button id="btnSettings">⚙️ Enter API Key Here</button>
   </div>
   
   <input type="file" id="hiddenFile" accept="image/*">
-</div>
-
-<div id="settingsModal">
-  <div id="settingsBox">
-    <h2>Agnes AI Settings</h2>
-    <p style="font-size: 12px; color: #888;">Your API key is saved locally on your phone.</p>
-    <label>API Key</label>
-    <input type="password" id="apiKeyInput" placeholder="sk-...">
-    <button id="btnSaveSettings">Save Key</button>
-    <button id="btnCloseSettings" style="background: #333; color: #eee; margin-top: 10px;">Cancel</button>
-  </div>
 </div>
 
 <script>
@@ -97,32 +77,8 @@ const placeholder = document.getElementById('placeholder');
 const btnSave = document.getElementById('btnSave');
 const btnCancel = document.getElementById('btnCancel');
 const btnAIGenerate = document.getElementById('btnAIGenerate');
-const settingsModal = document.getElementById('settingsModal');
 
 let uploadedImageBlob = null;
-let apiKey = localStorage.getItem('agnes_api_key') || '';
-
-if (!apiKey) {
-  document.getElementById('btnSettings').style.background = '#a44';
-  document.getElementById('btnSettings').style.border = '1px solid #c55';
-}
-
-document.getElementById('btnSettings').onclick = () => {
-  document.getElementById('apiKeyInput').value = apiKey;
-  settingsModal.style.display = 'flex';
-};
-document.getElementById('btnCloseSettings').onclick = () => settingsModal.style.display = 'none';
-document.getElementById('btnSaveSettings').onclick = () => {
-  apiKey = document.getElementById('apiKeyInput').value.trim();
-  localStorage.setItem('agnes_api_key', apiKey);
-  alert('API Key saved!');
-  settingsModal.style.display = 'none';
-  
-  if (apiKey) {
-    document.getElementById('btnSettings').style.background = '#444';
-    document.getElementById('btnSettings').style.border = '1px solid #666';
-  }
-};
 
 function resetApp() {
   uploadedImageBlob = null;
@@ -161,64 +117,43 @@ document.getElementById('hiddenFile').onchange = (e) => {
 };
 
 btnAIGenerate.onclick = async () => {
-  if (!apiKey) {
-    alert("Please tap the 'Enter API Key Here' button at the bottom first.");
-    return;
-  }
   if (!uploadedImageBlob) {
     alert("Please tap the '+' button to upload a reference image first!");
     return;
   }
 
   loadingOverlay.style.display = 'flex';
-  loadingText.innerText = "Processing with Agnes AI...";
-  subText.innerText = "This may take 10-20 seconds";
+  loadingText.innerText = "Uploading image...";
+  subText.innerText = "Step 1 of 2";
 
   try {
-    const tempCanvas = document.createElement('canvas');
-    const maxDim = 512; 
-    const scale = Math.min(1, maxDim / Math.max(canvas.width, canvas.height));
-    tempCanvas.width = Math.round(canvas.width * scale);
-    tempCanvas.height = Math.round(canvas.height * scale);
-    tempCanvas.getContext('2d').drawImage(canvas, 0, 0, tempCanvas.width, tempCanvas.height);
-    
-    const base64Image = tempCanvas.toDataURL('image/jpeg', 0.8);
-    const userPrompt = document.getElementById('aiPrompt').value.trim();
+    // 1. Upload the image to Catbox
+    const formData = new FormData();
+    formData.append("fileToUpload", uploadedImageBlob);
+    formData.append("reqtype", "fileupload");
 
-    // Using AllOrigins proxy to bypass browser CORS block
-    const targetUrl = 'https://apihub.agnes-ai.com/v1/images/generations';
-    const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
-
-    const response = await fetch(proxyUrl, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: 'agnes-image-2.1-flash',
-        prompt: userPrompt,
-        size: '1024x1024',
-        extra_body: {
-          image: [base64Image],
-          response_format: 'url'
-        }
-      })
+    const uploadRes = await fetch("https://catbox.moe/user/api.php", {
+      method: "POST",
+      body: formData
     });
-
-    if (!response.ok) {
-      const err = await response.text();
-      throw new Error(`API Error: ${response.status} - ${err}`);
-    }
-
-    const data = await response.json();
     
-    if (!data.data || !data.data[0] || !data.data[0].url) {
-      throw new Error("No image returned from API.");
+    const publicImageUrl = await uploadRes.text();
+    if (!publicImageUrl.startsWith('https://')) {
+       throw new Error("Image upload failed.");
     }
+
+    loadingText.innerText = "Drawing with Kontext AI...";
+    subText.innerText = "Step 2 of 2";
+
+    // 2. Build the Pollinations URL using the smarter 'kontext' model
+    const userPrompt = document.getElementById('aiPrompt').value.trim();
+    
+    // We pass model=kontext so the AI actually looks at the image and reads the long prompt
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(userPrompt)}?model=kontext&image=${encodeURIComponent(publicImageUrl)}&nologo=true&seed=${Date.now()}`;
 
     const resultImg = new Image();
     resultImg.crossOrigin = "anonymous";
+    
     resultImg.onload = () => {
       canvas.width = resultImg.width;
       canvas.height = resultImg.height;
@@ -227,7 +162,13 @@ btnAIGenerate.onclick = async () => {
       btnAIGenerate.style.display = 'none';
       btnSave.style.display = 'block';
     };
-    resultImg.src = data.data[0].url;
+    
+    resultImg.onerror = () => {
+      alert("The AI is busy. Please hit Generate again.");
+      loadingOverlay.style.display = 'none';
+    };
+    
+    resultImg.src = url;
 
   } catch (error) {
     console.error(error);
